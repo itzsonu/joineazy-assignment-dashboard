@@ -8,7 +8,13 @@ import {
   Lock,
   ShieldCheck,
 } from 'lucide-react'
-import { Avatar, Logo, ThemeToggle } from '@/components/common'
+import {
+  AccountSearchSelect,
+  Avatar,
+  Logo,
+  ModalShell,
+  ThemeToggle,
+} from '@/components/common'
 import { useAuth } from '@/hooks/useAuth'
 import { getUsersByRole } from '@/services/authService'
 import { ROLES, getHomeRouteForRole } from '@/utils/constants'
@@ -141,6 +147,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [infoNote, setInfoNote] = useState('')
+  const [ssoModalOpen, setSsoModalOpen] = useState(false)
 
   const isAdminPortal = selectedRole === ROLES.ADMIN
 
@@ -175,6 +182,7 @@ export function LoginPage() {
         )
       navigate(isPermittedRedirect ? requestedPath : targetHome, { replace: true })
     }
+    return result
   }
 
   async function handleSubmit(event) {
@@ -187,17 +195,30 @@ export function LoginPage() {
     })
   }
 
-  async function handleMockSso() {
-    const primaryAdmin = getUsersByRole(ROLES.ADMIN)[0]
-    if (!primaryAdmin) return
-    setEmail(primaryAdmin.email)
+  const selectedSeededAccount =
+    roleUsers.find(
+      (account) => account.email.toLowerCase() === email.trim().toLowerCase(),
+    ) ?? null
+
+  function handleOpenSsoModal() {
+    if (isLoading) return
+    setInfoNote('')
+    clearAuthError()
+    setSsoModalOpen(true)
+  }
+
+  async function handleConfirmMockSso() {
+    if (!selectedSeededAccount || isLoading) return
     setPassword('university-sso-mock')
-    await completeLogin({
-      email: primaryAdmin.email,
+    const result = await completeLogin({
+      email: selectedSeededAccount.email,
       password: 'university-sso-mock',
-      role: ROLES.ADMIN,
+      role: selectedRole,
       rememberMe,
     })
+    if (result?.ok) {
+      setSsoModalOpen(false)
+    }
   }
 
   const emailHasError = authError?.field === 'email'
@@ -317,48 +338,26 @@ export function LoginPage() {
                 : 'Welcome back! Select a seeded student account or enter credentials.'}
             </p>
 
-            {/* Seeded Account Picker (Quick Demo Selection) */}
+            {/* Reusable Searchable Seeded Account Selector */}
             <div className="mt-4 min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.04em] text-text-ash uppercase">
-                Seeded {isAdminPortal ? 'Faculty' : 'Student'} Accounts ({roleUsers.length})
-              </p>
-              <div className="mt-2 flex max-h-56 w-full min-w-0 flex-col gap-2 overflow-x-hidden overflow-y-auto pr-1 sm:max-h-60">
-                {roleUsers.map((account) => {
-                  const isSelected =
-                    email.trim().toLowerCase() === account.email.toLowerCase()
-                  return (
-                    <button
-                      key={account.id}
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => handleAccountPick(account)}
-                      className={`flex min-h-[54px] w-full max-w-full min-w-0 shrink-0 items-center gap-3 overflow-hidden rounded-[8px] border px-3 py-2.5 text-left transition-colors ${
-                        isSelected
-                          ? isAdminPortal
-                            ? 'border-accent-terracotta bg-accent-terracotta-soft'
-                            : 'border-brand-pine bg-brand-sage-soft'
-                          : 'border-border-sand bg-canvas-ivory hover:border-text-ash/60'
-                      } disabled:cursor-not-allowed disabled:opacity-60`}
-                    >
-                      <Avatar user={account} size="sm" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-                        <p className="truncate text-[13px] leading-snug font-semibold text-text-ink">
-                          {account.name}
-                        </p>
-                        <p
-                          title={account.email}
-                          className="je-code block truncate text-[11px] leading-snug text-text-ash"
-                        >
-                          {account.email}
-                        </p>
-                      </div>
-                      <span className="je-code shrink-0 self-center text-[10px] leading-none whitespace-nowrap text-text-umber sm:text-[11px]">
-                        {account.id}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+              <AccountSearchSelect
+                key={selectedRole}
+                accounts={roleUsers}
+                selectedAccount={selectedSeededAccount}
+                onSelect={handleAccountPick}
+                label={
+                  isAdminPortal
+                    ? 'Search Faculty Account'
+                    : 'Search Student Account'
+                }
+                placeholder={
+                  isAdminPortal
+                    ? 'Search faculty by name, email, or ID...'
+                    : 'Search student by name, email, or ID...'
+                }
+                disabled={isLoading}
+                accentVariant={isAdminPortal ? 'terracotta' : 'pine'}
+              />
             </div>
 
             {/* Form-level Error Banner */}
@@ -517,17 +516,15 @@ export function LoginPage() {
                 )}
               </button>
 
-              {isAdminPortal && (
-                <button
-                  type="button"
-                  disabled={isLoading}
-                  onClick={handleMockSso}
-                  className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Lock className="h-3.5 w-3.5 text-text-umber" aria-hidden="true" />
-                  Continue with University SSO (Demo)
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={handleOpenSsoModal}
+                className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Lock className="h-3.5 w-3.5 text-text-umber" aria-hidden="true" />
+                Continue with University SSO (Demo)
+              </button>
             </form>
           </div>
 
@@ -539,6 +536,120 @@ export function LoginPage() {
           </p>
         </section>
       </div>
+
+      {/* Simulated University SSO Confirmation Dialog */}
+      <ModalShell
+        isOpen={ssoModalOpen}
+        onClose={() => {
+          if (!isLoading) setSsoModalOpen(false)
+        }}
+        title="Simulated University SSO"
+        subtitle="Frontend demo flow — no external OAuth provider is contacted."
+        maxWidthClass="max-w-[440px]"
+        disableDismiss={isLoading}
+        headerSlot={
+          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-sage-border bg-brand-sage-soft px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-brand-pine uppercase">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+            Demo Identity Check
+          </div>
+        }
+        footer={
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => setSsoModalOpen(false)}
+              className="rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isLoading || !selectedSeededAccount}
+              onClick={handleConfirmMockSso}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                isAdminPortal
+                  ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                  : 'bg-brand-pine hover:bg-brand-pine-hover'
+              }`}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Signing in...
+                </>
+              ) : selectedSeededAccount ? (
+                `Continue as ${selectedSeededAccount.name}`
+              ) : (
+                'Select a Seeded Account'
+              )}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-text-umber">
+            This simulates a university Single Sign-On handoff using the existing
+            mock authentication service and role-based route protection.
+          </p>
+
+          {selectedSeededAccount ? (
+            <div className="space-y-2 rounded-[10px] border border-border-sand bg-canvas-ivory p-3.5">
+              <div className="flex items-center gap-3">
+                <Avatar user={selectedSeededAccount} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-text-ink">
+                    {selectedSeededAccount.name}
+                  </p>
+                  <p
+                    title={selectedSeededAccount.email}
+                    className="je-code truncate text-[11px] text-text-ash"
+                  >
+                    {selectedSeededAccount.email}
+                  </p>
+                </div>
+                <span className="je-code shrink-0 rounded-[5px] border border-border-sand bg-surface-white px-2 py-0.5 text-[10px] font-medium text-text-umber">
+                  {selectedSeededAccount.id}
+                </span>
+              </div>
+              <p className="border-t border-border-sand pt-2 text-[11px] text-text-umber">
+                Portal:{' '}
+                <strong className="font-semibold text-text-ink">
+                  {isAdminPortal ? 'Faculty Admin Console' : 'Student Portal'}
+                </strong>{' '}
+                · Persistence:{' '}
+                <strong className="font-semibold text-text-ink">
+                  {rememberMe ? 'localStorage (Remembered)' : 'sessionStorage (This tab)'}
+                </strong>
+              </p>
+            </div>
+          ) : (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-[8px] border border-status-overdue-border bg-status-overdue-bg px-3 py-2.5 text-xs text-status-overdue-text"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                No seeded {isAdminPortal ? 'Faculty Admin' : 'Student'} account matches{' '}
+                <strong className="je-code font-medium">
+                  {email.trim() || '(empty email)'}
+                </strong>
+                . Close this dialog and pick a seeded account from the list first.
+              </span>
+            </div>
+          )}
+
+          {authError && selectedSeededAccount && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-[8px] border border-status-overdue-border bg-status-overdue-bg px-3 py-2.5 text-xs text-status-overdue-text"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{authError.message}</span>
+            </div>
+          )}
+        </div>
+      </ModalShell>
     </div>
   )
 }
