@@ -1,83 +1,58 @@
 # Joineazy — Assignment & Review Dashboard (Task 1)
 
-A responsive assignment and review dashboard built with **React.js** and **Tailwind CSS** for the Joineazy Frontend Intern Assignment.
+A responsive dashboard for a student-assignment system with two roles: **Student** and **Admin (Professor)**. Built with **React.js** and **Tailwind CSS**, with no backend. Data is persisted in `localStorage` and survives page refresh.
 
-The app supports two roles — **Student** and **Admin (Professor)** — with mock login/role switching and no backend. All data is persisted in `localStorage`, so it survives page refreshes.
+This project was built for the **Joineazy Frontend Intern Assignment — Task 1**.
 
 ---
 
 ## Live Links
 
-- **Live Demo:** `<https://your-deployed-link.vercel.app>`
-- **Demo Video:** `<https://loom.com/your-demo-video-or-google-drive-link>`
 - **GitHub Repository:** `<https://github.com/your-username/your-repo-name>`
-- **Submission PDF:** `FullName-Task1.pdf` contains the GitHub, deployed, and demo video links.
+- **Deployed Link:** `<https://your-deployed-link.vercel.app>`
+- **Demo Video:** `<https://loom.com/your-demo-video-or-google-drive-link>`
+- **Submission PDF:** `FullName-Task1.pdf`
+
+> The submission PDF should contain the GitHub link, deployed link, and demo video link.
 
 ---
 
-## Overview
+## What This App Does
 
-This project is a frontend-only dashboard for managing student assignments and submissions.
-
-- **Students** can view assignments assigned to them, open the Drive submission link, and confirm submission through a two-step confirmation flow.
-- **Admins** can create, edit, and delete assignments, assign them to all students or selected students, and track per-student submission status and class completion progress.
-- **Data isolation:** Students see only their own assigned assignments and submissions. Admins see only assignments they created.
-- **Persistence:** Data is stored in `localStorage` and restored on refresh.
-
----
-
-## Features
-
-### Login and Roles
-
-- Mock login / role switcher with seeded users:
-  - 2 admins
-  - 5 students
-- No real authentication is implemented.
-- Each user sees only their own data.
-- Current user and role are persisted in `localStorage`.
+The app provides a mock login / role switcher with seeded users. Each user sees only their own data.
 
 ### Student View
 
-- List of assignments assigned to the logged-in student.
+- Lists assignments assigned to the logged-in student.
 - Each assignment shows:
   - Title
   - Description
   - Due date
-  - Status: `Not Submitted` / `Submitted`
+  - Status
   - Drive link
 - Two-step submission confirmation:
-  1. Click **“Yes, I have submitted”**
-  2. Confirm in the final dialog
-  3. Status changes to **Submitted**
+  1. Student clicks **“Yes, I have submitted”**
+  2. A final confirmation dialog appears
+  3. After confirmation, status changes to **Submitted**
 - Overall progress indicator, e.g. **“3 of 5 submitted”**.
-- Overdue highlighting for assignments past their due date and not submitted.
-- Search/filter by status and due date.
-- Empty, loading, and error states.
 
 ### Admin View
 
 - Create, edit, and delete assignments.
 - Add a Drive link for external submission.
-- Assign each assignment to:
+- Assign assignments to:
   - All students, or
   - Selected students
-- For each assignment created by the admin:
-  - Every student’s status: `Submitted` or `Not Submitted`
+- For each assignment the admin created:
+  - Every student’s status: **Submitted** or **Not Submitted**
   - Progress bar showing class completion rate
 - Admins see only assignments they created.
-- Search/filter/sort assignments.
-- Empty, loading, and error states.
 
 ### General
 
 - Fully responsive on mobile and desktop.
 - Data saved in `localStorage` and survives page refresh.
 - Sensible empty, loading, and error states.
-- Dark mode.
-- Small animations.
-- Accessibility: keyboard navigation, labels, focus states, ARIA attributes where needed.
-- Basic tests for core logic.
 
 ---
 
@@ -88,8 +63,27 @@ This project is a frontend-only dashboard for managing student assignments and s
 - **Vite**
 - **localStorage** for persistence
 - **Context API** for auth and assignment data
+- **React hooks**: `useState`, `useEffect`, custom hooks
 - **Vitest + React Testing Library** for basic tests
 - **ESLint + Prettier** for code quality
+
+---
+
+## Seeded Users
+
+The app uses a mock login / role switcher with seeded users.
+
+| Role | Name | Email |
+|---|---|---|
+| Admin | Prof. Ada Lovelace | `admin1@example.com` |
+| Admin | Prof. Alan Turing | `admin2@example.com` |
+| Student | Student One | `student1@example.com` |
+| Student | Student Two | `student2@example.com` |
+| Student | Student Three | `student3@example.com` |
+| Student | Student Four | `student4@example.com` |
+| Student | Student Five | `student5@example.com` |
+
+> Update names/emails to match your implementation.
 
 ---
 
@@ -161,30 +155,12 @@ location.reload();
 
 ---
 
-## Seeded Users
-
-The app uses a mock role switcher / login. Example seeded users:
-
-| Role | Name | Email |
-|---|---|---|
-| Admin | Prof. Ada Lovelace | `admin1@example.com` |
-| Admin | Prof. Alan Turing | `admin2@example.com` |
-| Student | Student One | `student1@example.com` |
-| Student | Student Two | `student2@example.com` |
-| Student | Student Three | `student3@example.com` |
-| Student | Student Four | `student4@example.com` |
-| Student | Student Five | `student5@example.com` |
-
-> Update these names/emails to match your implementation.
-
----
-
 ## How to Use
 
 ### As a Student
 
-1. Open the app and select a student from the mock login/role switcher.
-2. View the list of assignments assigned to you.
+1. Open the app and select a student from the mock login / role switcher.
+2. View assignments assigned to you.
 3. Open the Drive link if you need to submit externally.
 4. Click **“Yes, I have submitted”**.
 5. Confirm in the final dialog.
@@ -193,7 +169,7 @@ The app uses a mock role switcher / login. Example seeded users:
 
 ### As an Admin
 
-1. Open the app and select an admin from the mock login/role switcher.
+1. Open the app and select an admin from the mock login / role switcher.
 2. Create a new assignment with title, description, due date, and Drive link.
 3. Assign it to all students or selected students.
 4. Edit or delete assignments you created.
@@ -361,25 +337,28 @@ The app seeds default data if these keys are missing or invalid.
 
 ## State Management
 
-- **AuthContext**
-  - Stores `currentUser`.
-  - Provides `login(userId)`, `logout()`, and `switchRole(userId)`.
-  - Persists `currentUserId` in `localStorage`.
+### AuthContext
 
-- **DataContext**
-  - Stores `users`, `assignments`, and `submissions`.
-  - Provides:
-    - `createAssignment`
-    - `updateAssignment`
-    - `deleteAssignment`
-    - `submitAssignment`
-  - Persists all changes to `localStorage`.
+- Stores `currentUser`.
+- Provides `login(userId)`, `logout()`, and `switchRole(userId)`.
+- Persists `currentUserId` in `localStorage`.
 
-- **Derived selectors**
-  - Student assignments: assignments where `assignedTo === "all"` or `assignedTo.includes(studentId)`.
-  - Admin assignments: assignments where `createdBy === currentUser.id`.
-  - Student progress: submitted count / total assigned assignments.
-  - Admin class progress: submitted students / total assigned students.
+### DataContext
+
+- Stores `users`, `assignments`, and `submissions`.
+- Provides:
+  - `createAssignment`
+  - `updateAssignment`
+  - `deleteAssignment`
+  - `submitAssignment`
+- Persists all changes to `localStorage`.
+
+### Derived Selectors
+
+- Student assignments: assignments where `assignedTo === "all"` or `assignedTo.includes(studentId)`.
+- Admin assignments: assignments where `createdBy === currentUser.id`.
+- Student progress: submitted count / total assigned assignments.
+- Admin class progress: submitted students / total assigned students.
 
 ---
 
@@ -395,7 +374,7 @@ The app seeds default data if these keys are missing or invalid.
    - This is enforced in selectors/context rather than only in the UI.
 
 3. **Mock authentication**
-   - A role switcher/login screen is used instead of real auth.
+   - A role switcher / login screen is used instead of real auth.
    - This matches the assignment requirement and makes demoing both roles easy.
 
 4. **Two-step submission confirmation**
@@ -426,7 +405,7 @@ The app seeds default data if these keys are missing or invalid.
 
 10. **Error handling**
     - Invalid or corrupted `localStorage` data falls back to seed data.
-    - UI shows error state with a reset option.
+    - UI shows an error state with a reset option.
 
 ### Trade-offs
 
@@ -450,13 +429,13 @@ The app seeds default data if these keys are missing or invalid.
 
 ## Responsive Design
 
-- Mobile:
+- **Mobile**
   - Single-column cards
   - Stacked form fields
   - Full-width modals/buttons
-- Tablet:
+- **Tablet**
   - Two-column assignment grid where appropriate
-- Desktop:
+- **Desktop**
   - Wider dashboard layout
   - Side-by-side progress/status views
   - Table-like status list for admin assignment details
@@ -474,20 +453,20 @@ The app seeds default data if these keys are missing or invalid.
 
 ---
 
-## Bonus Features Implemented
+## Bonus Features
 
-- [x] Search assignments by title/description
-- [x] Filter by status
-- [x] Filter by due date / overdue
-- [x] Sorting by due date/title
-- [x] Overdue highlighting
-- [x] Dark mode
-- [x] Small animations/transitions
-- [x] Accessibility improvements
-- [x] Basic tests
-- [ ] TypeScript — optional / not implemented if using JS
+The assignment lists the following as nice-to-have. Update this checklist to match what you actually implemented.
 
-> Update this checklist to match what you actually implemented.
+- [ ] Search assignments by title/description
+- [ ] Filter by status
+- [ ] Filter by due date / overdue
+- [ ] Sorting by due date/title
+- [ ] Overdue highlighting
+- [ ] Dark mode
+- [ ] Small animations/transitions
+- [ ] Accessibility improvements
+- [ ] Basic tests
+- [ ] TypeScript
 
 ---
 
@@ -497,7 +476,7 @@ Basic tests cover core logic such as:
 
 - Student progress calculation
 - Admin class completion calculation
-- Assignment assignment filtering
+- Assignment filtering
 - Submission status update flow
 
 Run tests with:
@@ -510,7 +489,7 @@ npm test
 
 ## Deployment
 
-This app can be deployed to Vercel or Netlify.
+This app can be deployed to **Vercel** or **Netlify**.
 
 ### Vercel
 
@@ -551,10 +530,11 @@ A 3–5 minute walkthrough covering:
 - [ ] Deployed on Vercel or Netlify
 - [ ] Demo video link set to “anyone with the link”
 - [ ] `FullName-Task1.pdf` contains GitHub, deployed, and demo video links
-- [ ] README includes setup, folder structure, component architecture, and design decisions
+- [ ] README includes setup, folder structure, component architecture, and key design decisions
 - [ ] App works on mobile and desktop
 - [ ] Data survives page refresh via `localStorage`
 - [ ] Empty, loading, and error states are implemented
+- [ ] Submitted before the deadline: **Tuesday, 22nd December 2026, 10:00 AM**
 
 ---
 
