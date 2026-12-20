@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Calendar } from 'lucide-react'
+import { ArrowRight, Calendar, ExternalLink } from 'lucide-react'
 import { DriveLinkPill, StatusBadge } from '@/components/common'
 import {
   formatDueDate,
   getRelativeDeadline,
+  isValidGoogleDriveUrl,
 } from '@/utils/assignmentUtils'
 import { ASSIGNMENT_STATUS, getStudentDetailRoute } from '@/utils/constants'
 
@@ -13,10 +14,10 @@ import { ASSIGNMENT_STATUS, getStudentDetailRoute } from '@/utils/constants'
 export function AssignmentRowCard({ assignment }) {
   const isOverdue = assignment.status === ASSIGNMENT_STATUS.OVERDUE
   const relativeText = getRelativeDeadline(assignment.dueDate, assignment.status)
+  const driveLinks = Array.isArray(assignment.driveLinks) ? assignment.driveLinks : []
 
   return (
-    <Link
-      to={getStudentDetailRoute(assignment.id)}
+    <div
       className={`group flex flex-col gap-3 rounded-[12px] border bg-surface-white px-4 py-4 transition-colors sm:px-5 lg:flex-row lg:items-center lg:justify-between ${
         isOverdue
           ? 'border-status-overdue-border hover:border-status-overdue-dot/70'
@@ -31,8 +32,13 @@ export function AssignmentRowCard({ assignment }) {
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-text-ink transition-colors group-hover:text-brand-pine">
-              {assignment.title}
+            <h3 className="text-sm font-semibold text-text-ink">
+              <Link
+                to={getStudentDetailRoute(assignment.id)}
+                className="transition-colors hover:text-brand-pine"
+              >
+                {assignment.title}
+              </Link>
             </h3>
             <StatusBadge
               status={assignment.status}
@@ -66,15 +72,47 @@ export function AssignmentRowCard({ assignment }) {
           )}
         </div>
 
-        <DriveLinkPill count={assignment.driveLinks.length} />
+        <div className="flex max-w-full flex-wrap items-center gap-1.5">
+          {driveLinks.length > 0 ? (
+            driveLinks.map((link, index) => {
+              const isDemo =
+                link.isDemoPlaceholder ||
+                !isValidGoogleDriveUrl(link.url)
+              return isDemo ? (
+                <span
+                  key={link.id ?? `${link.label}-${link.url ?? 'demo'}-${index}`}
+                  className="inline-flex items-center rounded-full border border-dashed border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] text-text-ash"
+                >
+                  {link.label} · Demo
+                </span>
+              ) : (
+                <a
+                  key={link.id ?? `${link.label}-${link.url}-${index}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] font-medium text-text-umber hover:border-brand-pine/50 hover:text-brand-pine"
+                >
+                  {link.label}
+                  <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                </a>
+              )
+            })
+          ) : (
+            <DriveLinkPill count={0} />
+          )}
+        </div>
 
         <StatusBadge status={assignment.status} className="hidden lg:inline-flex" />
 
-        <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-pine transition-transform group-hover:translate-x-0.5 lg:ml-1">
+        <Link
+          to={getStudentDetailRoute(assignment.id)}
+          className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-pine transition-transform group-hover:translate-x-0.5 lg:ml-1"
+        >
           View
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
+        </Link>
       </div>
-    </Link>
+    </div>
   )
 }

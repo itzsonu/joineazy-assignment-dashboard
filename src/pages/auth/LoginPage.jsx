@@ -16,6 +16,7 @@ import {
   ThemeToggle,
 } from '@/components/common'
 import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
 import { getUsersByRole } from '@/services/authService'
 import { ROLES, getHomeRouteForRole } from '@/utils/constants'
 
@@ -138,6 +139,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { login, isLoading, authError, clearAuthError } = useAuth()
+  const { showToast } = useToast()
 
   const [selectedRole, setSelectedRole] = useState(ROLES.STUDENT)
   const roleUsers = getUsersByRole(selectedRole)
@@ -484,11 +486,12 @@ export function LoginPage() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setInfoNote(
-                      'Demo environment: select any seeded account above and enter any non-empty password.',
-                    )
-                  }
+                  onClick={() => {
+                    const message =
+                      'Password recovery is unavailable in this demo environment. Please select a seeded account.'
+                    setInfoNote(message)
+                    showToast({ variant: 'error', message })
+                  }}
                   className="text-xs font-medium text-brand-pine hover:underline"
                 >
                   Forgot password?

@@ -142,7 +142,7 @@ export function StudentOverviewPage() {
       ) : (
         <>
           {/* Progress Ring + 3 KPI Tiles */}
-          <section className="grid gap-5 lg:grid-cols-12">
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="je-card flex flex-col justify-between p-6 lg:col-span-8">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-text-ink">
@@ -290,7 +290,7 @@ export function StudentOverviewPage() {
           </section>
 
           {/* Up Next Queue + Recently Completed */}
-          <section className="grid gap-6 lg:grid-cols-12">
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold text-text-ink">

@@ -129,7 +129,7 @@ export function SubmissionFlowModal({
       ? `${assignment?.courseCode ?? ''} · ${assignment?.title ?? ''}`
       : step === 'step2'
         ? 'Please double-check before locking your submission record.'
-        : `${assignment?.instructorName ?? 'Your instructor'} has been notified of your completion.`
+        : 'Your submission has been recorded successfully.'
 
   const modalFooter =
     step === 'step1' ? (

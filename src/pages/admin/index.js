@@ -1,5 +1,4 @@
 export { AdminAssignmentMonitoringPage } from './AdminAssignmentMonitoringPage.jsx'
 export { AdminAssignmentsPage } from './AdminAssignmentsPage.jsx'
 export { AdminDashboardPage } from './AdminDashboardPage.jsx'
-export { AdminPlaceholderPage } from './AdminPlaceholderPage.jsx'
 export { AdminStudentsPage } from './AdminStudentsPage.jsx'

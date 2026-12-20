@@ -84,7 +84,7 @@ export function StudentAssignmentDetailPage() {
         Back to Assignments
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Main Editorial Content Column */}
         <article className="space-y-6 lg:col-span-8">
           <div className="je-card p-6 sm:p-8">
@@ -187,9 +187,9 @@ export function StudentAssignmentDetailPage() {
                 Reference Materials (Google Drive)
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {assignment.driveLinks.map((link) => (
+                {assignment.driveLinks.map((link, index) => (
                   <DriveLinkCard
-                    key={`${assignment.id}-${link.label}`}
+                    key={link.id ?? `${assignment.id}-${link.label}-${link.url ?? 'demo'}-${index}`}
                     label={link.label}
                     url={link.url}
                     isDemoPlaceholder={link.isDemoPlaceholder}

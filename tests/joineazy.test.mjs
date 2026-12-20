@@ -92,6 +92,11 @@ const notifSvcLoaded = await loadModuleWithAliases('src/services/notificationSer
 })
 const notifSvc = notifSvcLoaded.mod
 
+const demoResetLoaded = await loadModuleWithAliases('src/utils/demoReset.js', {
+  '@/utils/constants': constantsUrl,
+})
+const demoReset = demoResetLoaded.mod
+
 const REF_NOW = new Date('2026-12-20T13:30:00+05:30').getTime()
 
 beforeEach(() => {
@@ -318,6 +323,64 @@ describe('Assignment CRUD & Submission Persistence', () => {
       assignSvc.loadAssignmentsList().some((a) => a.id === 'QA-501'),
       false,
     )
+  })
+})
+
+describe('Deadline, Seed, Normalization & Reset Behaviour', () => {
+  it('calculates calendar-day deadlines without timezone drift', () => {
+    const now = new Date('2026-12-20T23:30:00+05:30').getTime()
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-19T23:59:00+05:30', ASSIGNMENT_STATUS.OVERDUE, now), 'Overdue')
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-20T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), 'Due today')
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-21T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '1 day left')
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-22T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '2 days left')
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-25T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '5 days left')
+    assert.equal(assignUtils.getRelativeDeadline('', ASSIGNMENT_STATUS.PENDING, now), '')
+  })
+
+  it('handles month and year calendar boundaries', () => {
+    const now = new Date('2026-12-31T12:00:00+05:30').getTime()
+    assert.equal(assignUtils.getRelativeDeadline('2027-01-01T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '1 day left')
+    assert.equal(assignUtils.getRelativeDeadline('2026-12-30T23:59:00+05:30', ASSIGNMENT_STATUS.OVERDUE, now), 'Overdue')
+  })
+
+  it('creates stable relative seed dates and preserves refresh data', () => {
+    let seeds = assignSvc.loadAssignmentsList()
+    assert.equal(seeds.length, 5)
+    const firstDueDates = seeds.map((a) => a.dueDate)
+    seeds = assignSvc.loadAssignmentsList()
+    assert.deepEqual(seeds.map((a) => a.dueDate), firstDueDates)
+  })
+
+  it('normalizes legacy assignments and preserves existing submissions', () => {
+    const legacy = [{
+      id: 'LEGACY-1',
+      courseCode: 'LEGACY',
+      title: 'Legacy Assignment',
+      instructorId: 'AD-01',
+      assignedStudentIds: ['ST-2026-01'],
+      dueDate: '2027-02-01T23:59:00+05:30',
+    }]
+    assignSvc.saveAssignmentsList(legacy)
+    const normalized = assignSvc.loadAssignmentsList()[0]
+    assert.deepEqual(normalized.driveLinks, [])
+    assert.deepEqual(normalized.rubric, [])
+    assert.equal(normalized.description, '')
+
+    const subs = subSvc.loadSubmissionsMap()
+    assignSvc.saveAssignmentsList(normalized ? [normalized] : [])
+    assert.equal(subSvc.loadSubmissionsMap()[Object.keys(subs)[0]], subs[Object.keys(subs)[0]])
+  })
+
+  it('reset demo data clears only Joineazy keys and preserves unrelated storage', () => {
+    window.localStorage.setItem('unrelated_key', 'keep')
+    for (const key of Object.values(STORAGE_KEYS)) {
+      window.localStorage.setItem(key, 'test')
+    }
+    window.sessionStorage.setItem(STORAGE_KEYS.AUTH_SESSION, 'session-test')
+    demoReset.resetDemoData()
+    assert.equal(window.localStorage.getItem('unrelated_key'), 'keep')
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.ASSIGNMENTS), null)
+    assert.equal(window.sessionStorage.getItem(STORAGE_KEYS.AUTH_SESSION), null)
   })
 })
 

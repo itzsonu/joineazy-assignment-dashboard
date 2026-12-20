@@ -25,6 +25,7 @@ export const STORAGE_KEYS = Object.freeze({
   SUBMISSIONS: 'joineazy_submissions_v1',
   NOTIFICATIONS: 'joineazy_notifications_v1',
   THEME: 'joineazy_theme_v1',
+  SEED_VERSION: 'joineazy_seed_version_v1',
 })
 
 export const THEMES = Object.freeze({

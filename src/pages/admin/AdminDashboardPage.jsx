@@ -256,7 +256,7 @@ export function AdminDashboardPage() {
       ) : (
         <>
           {/* Analytics Row: Fixed-Width Horizontal Bars + Multi-Segment Donut */}
-          <section className="grid gap-5 lg:grid-cols-12">
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="je-card p-6 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-text-ink">

@@ -142,11 +142,11 @@ Open **http://localhost:5173/** in your browser.
 | `npm run build` | Create production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint across all `.js` and `.jsx` files |
-| `npm test` | Run the **12 automated tests** in `tests/joineazy.test.mjs` using built-in `node:test` |
+| `npm test` | Run the **17 automated tests** in `tests/joineazy.test.mjs` using built-in `node:test` |
 
 ### Automated Test Suite (`tests/joineazy.test.mjs`)
 
-12 tests organized into 4 suites (no external test framework required):
+17 tests organized into 5 suites (no external test framework required):
 1. **Authentication & Remember Me Persistence (4 tests):** verifies 2 Admins / 5 Students, input validation & cross-role sign-in rejection, `localStorage` vs. `sessionStorage` switching/logout cleanup, and corrupted storage recovery.
 2. **Student & Admin Data Isolation (2 tests):** verifies reconciled class totals (`15 / 6 / 2 = 23` slots; `AD-01` 61.5%, `AD-02` 70%), `CS-412` hidden from unassigned students, and strict chronological sorting.
 3. **Assignment CRUD & Submission Persistence (1 test):** verifies create propagation, edit preserving submissions & notes, cross-student isolation, and permanent deletion of submission records across reload.
@@ -163,22 +163,9 @@ Open **http://localhost:5173/** in your browser.
 | `joineazy_submissions_v1` | `localStorage` | Full snapshot of confirmed submissions (`{ __full: true, records }`) so deleted assignment records stay removed across refreshes |
 | `joineazy_notifications_v1` | `localStorage` | Persistent Admin-to-Student reminders filtered by `recipientId` |
 | `joineazy_theme_v1` | `localStorage` | Selected UI theme (`light` or `dark`) |
+| `joineazy_seed_version_v1` | `localStorage` | Seed migration/version marker; prevents repeated date regeneration |
 
-To reset all demo data, notifications, and theme preference back to defaults, run in the browser DevTools console:
-
-```js
-[
-  'joineazy_auth_session_v1',
-  'joineazy_assignments_v1',
-  'joineazy_submissions_v1',
-  'joineazy_notifications_v1',
-  'joineazy_theme_v1',
-].forEach((k) => {
-  localStorage.removeItem(k);
-  sessionStorage.removeItem(k);
-});
-location.reload();
-```
+The top-level error fallback provides an explicit **Reset Demo Data** action. It clears only Joineazy application keys (assignments, submissions, notifications, authentication, seed version, and theme), preserves unrelated browser storage, clears the sessionStorage authentication state, and returns to `/login`. The theme is intentionally reset to the system/default light theme rather than preserving a previous preference.
 
 ---
 
@@ -255,7 +242,6 @@ joineazy/
 │   │   │   ├── AdminAssignmentMonitoringPage.jsx
 │   │   │   ├── AdminAssignmentsPage.jsx
 │   │   │   ├── AdminDashboardPage.jsx
-│   │   │   ├── AdminPlaceholderPage.jsx      # Unused legacy Phase 3 placeholder
 │   │   │   ├── AdminStudentsPage.jsx
 │   │   │   └── index.js
 │   │   ├── auth/
@@ -266,7 +252,6 @@ joineazy/
 │   │       ├── StudentAssignmentDetailPage.jsx
 │   │       ├── StudentAssignmentsPage.jsx
 │   │       ├── StudentOverviewPage.jsx
-│   │       ├── StudentPlaceholderPage.jsx    # Unused legacy Phase 3 placeholder
 │   │       └── index.js
 │   ├── services/
 │   │   ├── assignmentService.js

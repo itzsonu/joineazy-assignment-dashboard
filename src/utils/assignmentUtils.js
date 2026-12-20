@@ -1,5 +1,30 @@
 import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
 
+function parseLocalCalendarDate(value) {
+  if (!value) return null
+  if (typeof value === 'string') {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+    if (match) {
+      return {
+        year: Number(match[1]),
+        month: Number(match[2]) - 1,
+        day: Number(match[3]),
+      }
+    }
+  }
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth(),
+    day: date.getDate(),
+  }
+}
+
+function calendarOrdinal({ year, month, day }) {
+  return Math.floor(Date.UTC(year, month, day) / 86400000)
+}
+
 export function makeSubmissionKey(assignmentId, studentId) {
   return `${assignmentId}::${studentId}`
 }
@@ -12,8 +37,9 @@ export function getAssignmentStatusForStudent(
   if (submission && submission.submittedAt) {
     return ASSIGNMENT_STATUS.SUBMITTED
   }
-  const dueMs = new Date(assignment.dueDate).getTime()
-  if (Number.isFinite(dueMs) && nowMs > dueMs) {
+  const dueDate = parseLocalCalendarDate(assignment.dueDate)
+  const nowDate = parseLocalCalendarDate(new Date(nowMs))
+  if (dueDate && nowDate && calendarOrdinal(dueDate) < calendarOrdinal(nowDate)) {
     return ASSIGNMENT_STATUS.OVERDUE
   }
   return ASSIGNMENT_STATUS.PENDING
@@ -124,18 +150,18 @@ export function getRelativeDeadline(isoString, status, nowMs = Date.now()) {
   if (status === ASSIGNMENT_STATUS.SUBMITTED) {
     return 'Submitted'
   }
-  const dueMs = new Date(isoString).getTime()
-  if (!Number.isFinite(dueMs)) return ''
+  const dueDate = parseLocalCalendarDate(isoString)
+  const nowDate = parseLocalCalendarDate(new Date(nowMs))
+  if (!dueDate || !nowDate) return ''
 
-  const diffDays = Math.ceil((dueMs - nowMs) / (1000 * 60 * 60 * 24))
-
+  const diffDays = calendarOrdinal(dueDate) - calendarOrdinal(nowDate)
   if (status === ASSIGNMENT_STATUS.OVERDUE || diffDays < 0) {
-    const daysLate = Math.max(1, Math.floor((nowMs - dueMs) / (1000 * 60 * 60 * 24)))
-    return `${daysLate} ${daysLate === 1 ? 'day' : 'days'} overdue`
+    const daysLate = Math.abs(diffDays)
+    if (daysLate === 1) return 'Overdue'
+    return `${daysLate} days overdue`
   }
-
   if (diffDays === 0) return 'Due today'
-  if (diffDays === 1) return 'Due tomorrow'
+  if (diffDays === 1) return '1 day left'
   return `${diffDays} days left`
 }
 
