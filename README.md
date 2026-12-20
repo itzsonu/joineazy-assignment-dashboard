@@ -1,287 +1,458 @@
-# Joineazy — Assignment & Review Dashboard (Task 1)
+# Joineazy — Assignment & Review Dashboard
 
-A modern, responsive educational SaaS web application connecting **Professors (Admins)** and **Students**, built with **React 19**, **Vite 6**, **React Router 7**, and **Tailwind CSS v4** — with no backend required. All state persists cleanly in browser storage (`localStorage` and `sessionStorage`).
+A modern, responsive assignment management platform designed to connect professors (admins) and students through a single dashboard.
 
-Built for the **Joineazy Frontend Intern Assignment — Task 1**.
+Joineazy allows professors to create and manage assignments, distribute coursework, monitor student submissions, and send reminders. Students can track deadlines, access learning resources, submit assignments, and monitor their academic progress.
 
----
-
-## Links
-
-- **GitHub Repository:** https://github.com/itzsonu/joineazy-assignment-dashboard
-- **Deployed Application:** _Pending deployment_
-- **Demo Video (3–5 min):** _Pending recording_
-- **Submission PDF:** `FullName-Task1.pdf` _(to be exported after deployment & video links are finalized)_
+**Built as part of the Joineazy Frontend Intern Assignment — Task 1.**
 
 ---
 
-## Features
+## Live Links
 
-### Authentication, Searchable Account Selection & Simulated SSO
-- Split editorial dual-role login (**Student Portal** and **Faculty Admin** tabs) preserving the canonical *Editorial Academic Clarity* aesthetic.
-- **Searchable Account Selector (`AccountSearchSelect`):** Reusable ARIA combobox replacing large stacked account lists. Dynamically filters seeded users case-insensitively by **name**, **email**, or **ID**, supports full keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`), displays initials/name/email/ID cleanly, shows a `"No matching accounts found"` state, and works identically for both Student (`pine`) and Faculty Admin (`terracotta`) tabs.
-- **Simulated University SSO:** Clicking **"Continue with University SSO (Demo)"** (available on both Student and Faculty Admin tabs) opens an accessible confirmation modal explaining that SSO is simulated and routes through the existing mock authentication service, validation, `Remember Me`, and role-based redirects for the currently selected account (no OAuth bypass).
-- **Remember Me** persistence:
-  - **Checked:** saves session to `localStorage` (survives browser restart).
-  - **Unchecked:** saves session to `sessionStorage` (current tab only).
-- Protected React Router routes redirect unauthenticated users to `/login` and redirect cross-role access attempts back to the user's permitted home route.
-
-### Student Portal (`Overview · Assignments · Archive`)
-- **Overview:** Dynamic greeting, overall completion progress ring & segmented bar, `Submitted` / `Pending` / `Overdue` KPI tiles, overdue alert banner (when applicable), prioritized `Up Next` queue, and `Recently Completed` feed.
-- **Assignments:** Live search (title, course code, description, professor), count-badged status filter pills (zero-count pills stay visible), strict chronological sorting (`Due Date: Soonest`, `Due Date: Latest`, `Course Code: A–Z`), and dual-mode empty states (`No assignments yet` & `No matching assignments` with `Clear Filters`).
-- **Assignment Details:** Full brief, rubric checklist, Google Drive reference section (genuine HTTPS Google Drive/Docs links open safely in a new tab; unlinked seeded items render honestly as non-clickable **Demo** placeholders), and distinct `Pending`, `Overdue`, and locked `Submitted` states.
-- **Two-Step Submission Confirmation:**
-  1. Step 1 asks *"Have you submitted this assignment?"* with two required attestation checkboxes, optional professor note (up to 300 chars), and a disabled CTA until checked (**"Yes, I have submitted"**).
-  2. Step 2 displays a final lock warning (noting `(Late)` when past due) before recording the timestamp and receipt ID.
-- **Submission Receipt:** Displays tabular receipt ID, assignment details, student info, timestamp, and optional professor note, with isolated **`@media print`** receipt printing (always forces crisp light ink/background on paper even when Dark Mode is active).
-- **Persistent Notifications (`StudentNotificationBell`):** Top-bar bell icon with unread counter badge strictly scoped to the logged-in student (`recipientId === currentUser.id`). Supports `Mark all read`, marks individual notifications read and opens the linked assignment on click, handles `Escape`/outside clicks, and persists across refreshes and browser tabs.
-- **Archive:** Completed coursework pre-filtered to `Submitted` with search and receipt access.
-
-### Admin / Faculty Console (`Dashboard · Assignments · Students`)
-- **Strict Creator-Based Isolation:** Each instructor sees, edits, monitors, and deletes **only** the assignments they created (`AD-01` cannot access `AD-02`'s assignments, even via direct URL).
-- **Dashboard:** Dynamically calculated KPIs (`My Assignments`, `Class Completion %`, `Assigned Students`, `Overdue Submissions`), fixed-width horizontal completion bar chart with legend, multi-segment SVG donut chart, and overdue follow-up reminder rows that send real persistent student notifications.
-- **Assignment Management (CRUD):** Search, cohort filter (`All`, `All Students`, `Selected`), sort dropdown, desktop table + mobile stacked cards, **Create / Edit** slide-over drawer (mobile bottom sheet) with repeatable Drive link rows (Display Label + HTTPS Drive/Docs URL or Demo placeholder, stable unique row keys), **All Students** vs. **Selected Students** allocation, warning when unassigning a student with an existing submission, and destructive **Delete** confirmation modal stating downstream impact.
-- **Individual Assignment Monitoring:** Breadcrumb, `Edit` & formula-safe **CSV Export**, summary strip, filter pills, tracking table displaying **every assigned student** (`Submitted` / `Pending` / `Overdue`, timestamp, `View Receipt` reusing the shared receipt modal, `Remind` / `Remind All Overdue` / `Send Cohort Reminder`), and *Waiting for submissions* empty state.
-- **Students Overview:** All 5 seeded students with assigned/submitted/pending/overdue counts, completion percentages scoped strictly to the logged-in admin's own assignments, and targeted `Remind` buttons.
-
-### Admin-to-Student Notification System
-- **`notificationService.js`:** Safely reads/writes `joineazy_notifications_v1` in `localStorage` and recovers cleanly from missing or corrupted JSON.
-- **`NotificationContext.jsx` + `useNotifications.js`:** Exposes `sendNotifications`, `getNotificationsForUser(userId)` (strict `recipientId` filtering, newest first), `markAsRead(id, userId)` (ownership-checked), and `markAllAsRead(userId)`, with cross-tab `window` `storage` event synchronization.
-- **`StudentNotificationBell.jsx`:** Reads only the active student's notifications, renders unread badge, and lets students jump straight to the referenced assignment.
-- **Wired Admin Triggers:** Dashboard overdue `Send Reminder`, Monitoring per-student `Remind`, `Remind All Overdue`, empty-state `Send Cohort Reminder`, and Students Overview `Remind`.
-
-### Dark Mode, Modals, Accessibility & Subtle Animations
-- **Dark Mode (`joineazy_theme_v1`):** Central `ThemeContext` + `useTheme` hook + accessible `ThemeToggle` (`aria-pressed`, `aria-label`, multi-tab sync) across Login, Student Portal, and Admin Console (desktop sidebar, tablet icon rail, mobile header). A synchronous inline pre-paint script in `index.html` sets `data-theme` before paint to prevent a light-theme flash. Dark palette uses `#111614` canvas, `#18211E` surfaces, `#F2F0EB` primary ink, and `#2A3632` borders while preserving official Google Drive brand icon colors, always-dark Archival Spruce sidebar (`#0E1C17`), and light-forced receipt printing.
-- **Viewport-Safe Portal Modals & Drawers:** `ModalShell` and `AssignmentFormDrawer` mount into `document.body` via `createPortal` so `position: fixed; inset: 0` always anchors to the real viewport (`100dvh`), unaffected by ancestor CSS transforms. `ModalShell` enforces a flex-column layout with `shrink-0` header, `min-h-0 flex-1 overflow-y-auto` body, and `shrink-0 relative z-[1]` sibling footer.
-- **Accessibility:**
-  - `text-text-ash` calibrated for WCAG AA (≥ 4.5:1) contrast in both Light (`#646973`) and Dark (`#95A29B`) themes.
-  - Keyboard **Skip to main content** link (`.je-skip-link`) targeting `#student-main` / `#admin-main`.
-  - Reusable `useFocusTrap` hook trapping `Tab` / `Shift+Tab` inside `ModalShell`, `AssignmentFormDrawer`, and the mobile Admin drawer, restoring focus to the triggering element on close.
-  - `Escape`-key dismissal (`useEscapeKey`), explicit `<label htmlFor>` associations, semantic ARIA roles (`dialog`, `aria-modal`, `combobox`, `listbox`, `option`, `alert`, `status`, `aria-live="polite"`, `progressbar`), and visible `:focus-visible` pine rings.
-- **Restrained Animations:** Subtle `@keyframes` entrances for route content (`220ms`, `backwards` fill mode so no lingering transform creates a containing block), modals (`190ms`), slide-over drawers (`210ms`), mobile sheets (`220ms`), and toasts (`180ms`), all automatically disabled under `@media (prefers-reduced-motion: reduce)`.
+| Resource | Link |
+|---|---|
+| Live Application | https://joineazy-assignment-dashboard-six.vercel.app/login |
+| GitHub Repository | https://github.com/itzsonu/joineazy-assignment-dashboard |
+| Demo Video | Pending recording |
+| Submission PDF | Pending final submission |
 
 ---
 
-## Component Architecture
+## Key Features
 
-| Layer | Directory | Responsibility |
-| :--- | :--- | :--- |
-| **Layouts** | `src/layouts/` | Role-specific persistent shells: `StudentLayout` (64px top bar + mobile bottom nav + notification bell) and `AdminLayout` (flush Archival Spruce sidebar + 64px tablet icon rail + mobile slide-over drawer). |
-| **Pages** | `src/pages/{auth,student,admin}/` | Route-level screens: `LoginPage`; Student (`Overview`, `Assignments`, `AssignmentDetail`, `Archive`); Admin (`Dashboard`, `Assignments`, `AssignmentMonitoring`, `Students`). |
-| **Reusable Components** | `src/components/common/` | Shared UI primitives: `AccountSearchSelect`, `Avatar`, `DriveLinkChip` (`DriveLinkPill` + `DriveLinkCard`), `Logo`, `ModalShell`, `ProgressRing`, `ProtectedRoute`, `PublicOnlyRoute`, `StatusBadge`, `ThemeToggle`. |
-| **Domain Components** | `src/components/{student,admin}/` | Student (`AssignmentRowCard`, `StudentEmptyState`, `StudentNotificationBell`, `SubmissionFlowModal`, `SubmissionReceiptModal`) and Admin (`AdminEmptyState`, `AssignmentFormDrawer`, `DeleteAssignmentModal`). |
-| **Context Providers** | `src/context/` | Global state providers paired with standalone `*ContextValue.js` files for clean Fast Refresh: `ThemeProvider`, `AuthProvider`, `AssignmentProvider`, `NotificationProvider`, `ToastProvider`. |
-| **Custom Hooks** | `src/hooks/` | Ergonomic accessors & behavior hooks: `useAuth`, `useAssignments`, `useNotifications`, `useTheme`, `useToast`, `useEscapeKey`, `useFocusTrap`. |
-| **Services** | `src/services/` | Browser-storage persistence adapters & validation: `authService`, `assignmentService`, `submissionService`, `notificationService`. |
-| **Data & Utilities** | `src/data/`, `src/utils/` | Canonical seeded users & assignments (`users.js`, `assignments.js`) and pure helpers (`constants.js`, `assignmentUtils.js`, `adminUtils.js`) for filtering, sorting, progress math, Drive URL validation, and formula-safe CSV export. |
+### 1. Role-Based Authentication
+
+Joineazy provides two separate portals:
+
+- Student Portal
+- Faculty Admin Portal
+
+Features include:
+
+- Mock authentication using seeded accounts.
+- Searchable account selection.
+- Role-based redirects.
+- Protected routes.
+- Remember Me functionality.
+- Simulated University SSO.
+- Separate student and admin experiences.
+
+**Note:** This is a frontend demonstration. Authentication is simulated and does not use a production backend or real password verification.
+
+### 2. Student Dashboard
+
+Students can access an overview of their academic assignments.
+
+Features:
+
+- Overall assignment completion progress.
+- Submitted, Pending and Overdue statistics.
+- Upcoming assignment reminders.
+- Recently completed assignments.
+- Assignment search and filtering.
+- Due-date sorting.
+- Assignment status indicators.
+- Responsive layout.
+
+### 3. Assignment Details and Submission
+
+Students can:
+
+- View assignment descriptions and instructions.
+- Check assignment deadlines.
+- Access Google Drive and Google Docs resources.
+- Review assignment rubrics.
+- Track submission status.
+
+**Two-step submission confirmation:**
+
+1. Student confirms that the assignment has been submitted.
+2. Student completes the final confirmation.
+3. The system records the submission timestamp and generates a receipt.
+
+Students can also view and print their submission receipts.
+
+### 4. Admin Dashboard
+
+Faculty administrators can manage their assignments and monitor class progress.
+
+Features:
+
+- Total assignments created.
+- Class completion percentage.
+- Assigned student statistics.
+- Overdue submission tracking.
+- Assignment progress visualisations.
+- Student follow-up reminders.
+
+### 5. Assignment Management (CRUD)
+
+Administrators can:
+
+- Create assignments.
+- Edit existing assignments.
+- Delete assignments.
+- Assign work to all students.
+- Assign work to selected students.
+- Add multiple Google Drive resource links.
+- Filter and sort assignments.
+- Monitor assignment-level progress.
+
+Each administrator can access only the assignments they created.
+
+### 6. Student Submission Monitoring
+
+Administrators can monitor individual student submissions.
+
+The monitoring interface provides:
+
+- Student names.
+- Submission status.
+- Submission timestamps.
+- Submission receipts.
+- Pending and overdue indicators.
+- Individual reminders.
+- Reminders to all overdue students.
+- Cohort-wide reminders.
+- CSV export of submission data.
+
+### 7. Notification System
+
+The application includes a persistent admin-to-student notification system.
+
+Features:
+
+- Admins can send reminders to students.
+- Students receive notifications in their dashboard.
+- Unread notification counter.
+- Mark individual notifications as read.
+- Mark all notifications as read.
+- Notifications link directly to relevant assignments.
+- Notification data persists across browser refreshes.
+
+### 8. Dark Mode
+
+Joineazy supports both Light and Dark themes.
+
+- Theme preference persistence.
+- Accessible theme toggle.
+- Consistent styling across portals.
+- Theme synchronisation across browser tabs.
+- Print-friendly submission receipts.
+
+### 9. Responsive Design
+
+The interface is designed for:
+
+- Desktop computers.
+- Laptops.
+- Tablets.
+- Mobile devices.
+
+Admin navigation adapts to different screen sizes, while assignment tables switch to mobile-friendly card layouts.
+
+### 10. Accessibility and User Experience
+
+Additional improvements include:
+
+- Keyboard navigation.
+- Accessible modal dialogs.
+- Focus management.
+- Skip-to-main-content links.
+- ARIA labels and semantic elements.
+- Visible keyboard focus indicators.
+- Reduced-motion support.
+- Empty states and error handling.
+- Confirmation dialogs for destructive actions.
 
 ---
 
-## Tech Stack (Installed Dependencies)
+## Technology Stack
 
-- **UI & Routing:** `react@^19.1.0`, `react-dom@^19.1.0`, `react-router-dom@^7.6.0`
-- **Icons:** `lucide-react@^0.511.0`
-- **Styling:** `tailwindcss@^4.1.7`, `@tailwindcss/vite@^4.1.7`
-- **Build & Dev Server:** `vite@^6.3.5` (resolved `6.4.6`), `@vitejs/plugin-react@^4.4.1`
-- **Linting:** `eslint@^9.25.0`, `@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`
-- **Automated Testing:** Node.js built-in `node:test` + `node:assert/strict` (zero extra test dependencies)
-- **Persistence:** Browser `localStorage` & `sessionStorage` (no backend or external database)
+| Technology | Purpose |
+|---|---|
+| React 19 | Frontend UI development |
+| Vite 6 | Development server and build tool |
+| React Router 7 | Client-side routing |
+| Tailwind CSS 4 | Styling and responsive layouts |
+| Lucide React | Icons |
+| JavaScript (ES6+) | Application logic |
+| Context API | Global state management |
+| Browser localStorage | Persistent application data |
+| Browser sessionStorage | Temporary authentication sessions |
+| Node.js Test Runner | Automated testing |
+| ESLint | Code quality and linting |
+| Vercel | Application deployment |
+| Git & GitHub | Version control |
 
-> **Note:** Vitest, React Testing Library, and Prettier are **not** installed. Tests run natively via `npm test` (`node --test`).
+**Backend:** Not required. The application uses mock authentication and browser-based persistence.
 
 ---
 
-## Seeded Accounts
+## Application Architecture
 
-Any non-empty password works for a seeded email matching the selected portal tab (selecting an account via `AccountSearchSelect` auto-fills demo credentials).
+The project follows a component-based architecture.
 
-### Admin (Professor) Accounts
+| Directory | Responsibility |
+|---|---|
+| `src/assets/` | Icons and illustrations |
+| `src/components/` | Reusable UI components |
+| `src/context/` | Global state providers |
+| `src/data/` | Seeded users and assignments |
+| `src/hooks/` | Custom React hooks |
+| `src/layouts/` | Student and admin layouts |
+| `src/pages/` | Application pages |
+| `src/services/` | Authentication and storage services |
+| `src/utils/` | Helper functions and business logic |
+| `tests/` | Automated tests |
 
-| ID | Name | Email | Seeded Assignments Owned |
-| :--- | :--- | :--- | :--- |
-| `AD-01` | Dr. Ananya Rao | `ananya.rao@joineazy.edu` | `CS-401`, `CS-405`, `CS-412` |
-| `AD-02` | Prof. David Miller | `david.miller@joineazy.edu` | `SE-310`, `SE-302` |
+### State Management
+
+React Context API is used to manage shared application state.
+
+The application includes providers for:
+
+- Authentication
+- Assignments
+- Notifications
+- Theme
+- Toast messages
+
+Custom hooks provide convenient access to these contexts.
+
+### Data Persistence
+
+Application data is stored in browser storage.
+
+The application uses:
+
+- `localStorage` for persistent assignments, submissions, notifications and theme preferences.
+- `sessionStorage` for authentication sessions when Remember Me is disabled.
+
+This makes the application usable without a backend or external database.
+
+---
+
+## Demo Accounts
+
+The application contains seeded demo accounts for testing both portals.
+
+### Admin Accounts
+
+| ID | Name | Email |
+|---|---|---|
+| AD-01 | Dr. Ananya Rao | ananya.rao@joineazy.edu |
+| AD-02 | Prof. David Miller | david.miller@joineazy.edu |
 
 ### Student Accounts
 
-| ID | Name | Email | Initial Seeded Progress |
-| :--- | :--- | :--- | :--- |
-| `ST-2026-01` | Aarav Sharma | `aarav.sharma@joineazy.edu` | 3 / 5 Submitted (60%) |
-| `ST-2026-02` | Maya Patel | `maya.patel@joineazy.edu` | 5 / 5 Submitted (100%) |
-| `ST-2026-03` | Liam O'Connor | `liam.oconnor@joineazy.edu` | 2 / 4 Submitted (50%, 1 Overdue) |
-| `ST-2026-04` | Sofia Martinez | `sofia.martinez@joineazy.edu` | 2 / 4 Submitted (50%, 1 Overdue) |
-| `ST-2026-05` | Noah Kim | `noah.kim@joineazy.edu` | 3 / 5 Submitted (60%) |
+| ID | Name | Email |
+|---|---|---|
+| ST-2026-01 | Aarav Sharma | aarav.sharma@joineazy.edu |
+| ST-2026-02 | Maya Patel | maya.patel@joineazy.edu |
+| ST-2026-03 | Liam O'Connor | liam.oconnor@joineazy.edu |
+| ST-2026-04 | Sofia Martinez | sofia.martinez@joineazy.edu |
+| ST-2026-05 | Noah Kim | noah.kim@joineazy.edu |
 
-**Seeded Class Rollup:** `15 Submitted + 6 Pending + 2 Overdue = 23 assigned slots → 65.2%`  
-*(Google Drive links on the 5 seeded assignments are intentionally flagged as non-clickable **Demo** placeholders with `url: null` so no fabricated external URLs are shipped. Real `https://drive.google.com/...` or `https://docs.google.com/...` share URLs can be entered via Edit or Create Assignment.)*
+**Demo Login Instructions:**
+
+1. Open the application.
+2. Select the Student or Faculty Admin portal.
+3. Select an account from the account selector.
+4. Enter any non-empty password.
+5. Click Sign In.
+
+> These are demonstration accounts. The application does not implement production authentication.
 
 ---
 
-## Getting Started
+## Google Drive Resources
+
+Assignments support external learning resources through Google Drive and Google Docs links.
+
+The seeded assignments include resources such as:
+
+| Course | Resource |
+|---|---|
+| SE-310 | OpenAPI Review Rubric |
+| CS-405 | B-Tree Benchmark Guide |
+| CS-405 | Workload Trace |
+| CS-401 | Raft Lab Specification |
+| CS-401 | Starter Benchmarks |
+| SE-302 | Architecture Template |
+| CS-412 | GNN Paper |
+
+Administrators can also add or update resource links while creating or editing assignments.
+
+External resources open in a separate browser tab.
+
+---
+
+## Installation and Setup
 
 ### Prerequisites
-- Node.js 18+ (developed on Node `v24.14.1`)
-- npm
 
-### Installation & Local Dev
+Install the following:
+
+- Node.js 18 or above
+- npm
+- Git
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/itzsonu/joineazy-assignment-dashboard.git
+```
+
+### 2. Navigate to the Project
+
+```bash
 cd joineazy-assignment-dashboard
+```
+
+### 3. Install Dependencies
+
+```bash
 npm install
+```
+
+### 4. Start the Development Server
+
+```bash
 npm run dev
 ```
 
-Open **http://localhost:5173/** in your browser.
+### 5. Open the Application
 
-### Scripts
-
-| Command | Purpose |
-| :--- | :--- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create production build in `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint across all `.js` and `.jsx` files |
-| `npm test` | Run the **17 automated tests** in `tests/joineazy.test.mjs` using built-in `node:test` |
-
-### Automated Test Suite (`tests/joineazy.test.mjs`)
-
-17 tests organized into 5 suites (no external test framework required):
-1. **Authentication & Remember Me Persistence (4 tests):** verifies 2 Admins / 5 Students, input validation & cross-role sign-in rejection, `localStorage` vs. `sessionStorage` switching/logout cleanup, and corrupted storage recovery.
-2. **Student & Admin Data Isolation (2 tests):** verifies reconciled class totals (`15 / 6 / 2 = 23` slots; `AD-01` 61.5%, `AD-02` 70%), `CS-412` hidden from unassigned students, and strict chronological sorting.
-3. **Assignment CRUD & Submission Persistence (1 test):** verifies create propagation, edit preserving submissions & notes, cross-student isolation, and permanent deletion of submission records across reload.
-4. **Security, Validation, Theme, Accessibility, Notifications & Deployment Checks (5 tests):** verifies CSV formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`) + RFC-4180 quote escaping, fake Drive URL rejection vs. valid HTTPS Drive/Docs acceptance, dark theme tokens / pre-paint script / `@media print` / `prefers-reduced-motion` / `vercel.json` rewrite, WCAG AA (≥ 4.5:1) contrast math for both themes, and persistent per-student notification storage & corruption recovery.
-
----
-
-## Browser Storage Keys & Reset
-
-| Key | Storage | Purpose |
-| :--- | :--- | :--- |
-| `joineazy_auth_session_v1` | `localStorage` (Remember me checked) or `sessionStorage` (unchecked) | Active authenticated session `{ userId, role, rememberMe, signedInAt }` |
-| `joineazy_assignments_v1` | `localStorage` | Full persisted assignments list (seeded on first load) |
-| `joineazy_submissions_v1` | `localStorage` | Full snapshot of confirmed submissions (`{ __full: true, records }`) so deleted assignment records stay removed across refreshes |
-| `joineazy_notifications_v1` | `localStorage` | Persistent Admin-to-Student reminders filtered by `recipientId` |
-| `joineazy_theme_v1` | `localStorage` | Selected UI theme (`light` or `dark`) |
-| `joineazy_seed_version_v1` | `localStorage` | Seed migration/version marker; prevents repeated date regeneration |
-
-The top-level error fallback provides an explicit **Reset Demo Data** action. It clears only Joineazy application keys (assignments, submissions, notifications, authentication, seed version, and theme), preserves unrelated browser storage, clears the sessionStorage authentication state, and returns to `/login`. The theme is intentionally reset to the system/default light theme rather than preserving a previous preference.
-
----
-
-## Folder Structure
+Visit:
 
 ```text
-joineazy/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── assets/
-│   │   ├── icons/
-│   │   │   ├── GoogleDriveIcon.jsx
-│   │   │   └── index.js
-│   │   └── illustrations/
-│   │       ├── EmptyTrayIllustration.jsx
-│   │       └── index.js
-│   ├── components/
-│   │   ├── admin/
-│   │   │   ├── AdminEmptyState.jsx
-│   │   │   ├── AssignmentFormDrawer.jsx
-│   │   │   ├── DeleteAssignmentModal.jsx
-│   │   │   └── index.js
-│   │   ├── common/
-│   │   │   ├── AccountSearchSelect.jsx
-│   │   │   ├── Avatar.jsx
-│   │   │   ├── DriveLinkChip.jsx
-│   │   │   ├── Logo.jsx
-│   │   │   ├── ModalShell.jsx
-│   │   │   ├── ProgressRing.jsx
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   ├── PublicOnlyRoute.jsx
-│   │   │   ├── StatusBadge.jsx
-│   │   │   ├── ThemeToggle.jsx
-│   │   │   └── index.js
-│   │   └── student/
-│   │       ├── AssignmentRowCard.jsx
-│   │       ├── StudentEmptyState.jsx
-│   │       ├── StudentNotificationBell.jsx
-│   │       ├── SubmissionFlowModal.jsx
-│   │       ├── SubmissionReceiptModal.jsx
-│   │       └── index.js
-│   ├── context/
-│   │   ├── AssignmentContext.jsx
-│   │   ├── assignmentContextValue.js
-│   │   ├── AuthContext.jsx
-│   │   ├── authContextValue.js
-│   │   ├── NotificationContext.jsx
-│   │   ├── notificationContextValue.js
-│   │   ├── ThemeContext.jsx
-│   │   ├── themeContextValue.js
-│   │   ├── ToastContext.jsx
-│   │   ├── toastContextValue.js
-│   │   └── index.js
-│   ├── data/
-│   │   ├── assignments.js
-│   │   ├── users.js
-│   │   └── index.js
-│   ├── hooks/
-│   │   ├── useAssignments.js
-│   │   ├── useAuth.js
-│   │   ├── useEscapeKey.js
-│   │   ├── useFocusTrap.js
-│   │   ├── useNotifications.js
-│   │   ├── useTheme.js
-│   │   ├── useToast.js
-│   │   └── index.js
-│   ├── layouts/
-│   │   ├── AdminLayout.jsx
-│   │   ├── StudentLayout.jsx
-│   │   └── index.js
-│   ├── pages/
-│   │   ├── admin/
-│   │   │   ├── AdminAssignmentMonitoringPage.jsx
-│   │   │   ├── AdminAssignmentsPage.jsx
-│   │   │   ├── AdminDashboardPage.jsx
-│   │   │   ├── AdminStudentsPage.jsx
-│   │   │   └── index.js
-│   │   ├── auth/
-│   │   │   ├── LoginPage.jsx
-│   │   │   └── index.js
-│   │   └── student/
-│   │       ├── StudentArchivePage.jsx
-│   │       ├── StudentAssignmentDetailPage.jsx
-│   │       ├── StudentAssignmentsPage.jsx
-│   │       ├── StudentOverviewPage.jsx
-│   │       └── index.js
-│   ├── services/
-│   │   ├── assignmentService.js
-│   │   ├── authService.js
-│   │   ├── notificationService.js
-│   │   ├── submissionService.js
-│   │   └── index.js
-│   ├── utils/
-│   │   ├── adminUtils.js
-│   │   ├── assignmentUtils.js
-│   │   ├── constants.js
-│   │   └── index.js
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-├── tests/
-│   └── joineazy.test.mjs
-├── eslint.config.js
-├── index.html
-├── package.json
-├── vercel.json
-└── vite.config.js
+http://localhost:5173/
 ```
 
 ---
 
-## Design Decisions (UI/UX Spec v2.0 — *Editorial Academic Clarity*)
+## Available Scripts
 
-- **Light Palette (canonical v2.0):** Warm Ivory canvas (`#FAF9F6`), Soft Linen troughs (`#EFECE6`), Pure White surfaces (`#FFFFFF`), Sandstone hairline borders (`#E8E5DF`), Deep Forest Pine (`#1E4D40`), Archival Spruce (`#173B31`), and Warm Terracotta (`#C8643C`).
-- **Dark Palette (`[data-theme="dark"]`):** Deep Pine-Charcoal canvas (`#111614`), Spruce-Slate surfaces (`#18211E`), Warm Parchment ink (`#F2F0EB`), and muted borders (`#2A3632`). Light Mode remains unchanged.
-- **Role Differentiation:** Airy horizontal **top bar** + soft sage `STUDENT` badge for Students vs. flush edge-to-edge **Archival Spruce sidebar** + terracotta `FACULTY` badge for Admins — clearly distinct roles sharing one cohesive product identity.
-- **Typography:** `Source Serif 4` editorial display headings, `Plus Jakarta Sans` UI copy, `JetBrains Mono` lining tabular IDs & course codes (`CS-401`, `SUB-401-A9`).
-- **Safety & Deployment:** Formula-injection-safe CSV export (`escapeCsvCell`), isolated light-forced `@media print` receipt styling, honest non-clickable Demo Drive placeholders, and `vercel.json` SPA rewrite for `/student/*` and `/admin/*` deep links.
+| Command | Description |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run build` | Creates the production build |
+| `npm run preview` | Previews the production build |
+| `npm run lint` | Runs ESLint |
+| `npm test` | Runs automated tests |
+
+---
+
+## Testing
+
+The project includes an automated test suite using Node.js built-in testing utilities.
+
+Run the tests:
+
+```bash
+npm test
+```
+
+Run linting:
+
+```bash
+npm run lint
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+The test suite covers areas including:
+
+- Authentication and session persistence.
+- Student and admin data isolation.
+- Assignment creation, editing and deletion.
+- Submission persistence.
+- CSV export safety.
+- Google Drive URL validation.
+- Theme and accessibility checks.
+- Notification persistence.
+
+---
+
+## Deployment
+
+The application is deployed using Vercel.
+
+**Live Application:**
+
+https://joineazy-assignment-dashboard-six.vercel.app/login
+
+The project uses Vite for production builds.
+
+The `vercel.json` configuration includes an SPA rewrite so client-side routes can be served correctly.
+
+---
+
+## Design Approach
+
+The interface follows an **Editorial Academic Clarity** design direction.
+
+The design focuses on:
+
+- Clean and minimal layouts.
+- Clear separation between student and admin portals.
+- Consistent typography.
+- Readable assignment information.
+- Meaningful progress indicators.
+- Responsive navigation.
+- Accessible interactions.
+- Light and Dark themes.
+
+The visual system uses warm ivory, forest green and terracotta accents in Light Mode, with a complementary dark palette.
+
+---
+
+## Project Limitations
+
+This project is a frontend assignment demonstration.
+
+The following functionality is simulated or browser-based:
+
+- Authentication does not use a real backend.
+- User and assignment data are seeded locally.
+- Data persistence is limited to the browser.
+- There is no central database or multi-user server synchronisation.
+- Google Drive resources are external links; the application does not upload files to Google Drive.
+- Notifications are stored locally and are not delivered through email or push services.
+
+Clearing the browser's application storage or using another browser may result in different demo data.
+
+---
+
+## Future Improvements
+
+Potential improvements include:
+
+- Backend integration using Node.js and Express.
+- Database integration using MongoDB or PostgreSQL.
+- Secure authentication and role-based authorisation.
+- Real-time notifications.
+- File upload integration.
+- Email reminders.
+- Cloud-based data persistence.
+- Automated deployment and CI/CD pipeline.
+
+---
+
+## Author
+
+**Sonu**
+
+Frontend development project created for the Joineazy Frontend Intern Assignment.
+
+---
+
+## License
+
+This project was developed as an internship assignment demonstration. Please contact the repository owner before reusing or redistributing the project.
