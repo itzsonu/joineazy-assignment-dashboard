@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/*
+ * Joineazy — Canonical Phase 1 Design Tokens (v2.0)
+ * Visual Identity: Editorial Academic Clarity
+ * Source of Truth: joineazy_ui_ux_design_spec.md (v2.0)
+ */
+@theme {
+  /* Core Surfaces & Neutrals */
+  --color-canvas-ivory: #faf9f6;
+  --color-surface-linen: #efece6;
+  --color-surface-white: #ffffff;
+  --color-border-sand: #e8e5df;
+
+  /* Brand & Role Accents */
+  --color-brand-pine: #1e4d40;
+  --color-brand-pine-hover: #163a30;
+  --color-brand-pine-muted: #9eb5ad;
+  --color-brand-spruce: #173b31;
+  --color-brand-spruce-active: #235346;
+  --color-brand-sage-soft: #edf4f1;
+  --color-brand-sage-border: #d3e4dc;
+  --color-accent-terracotta: #c8643c;
+  --color-accent-terracotta-soft: #fbefe9;
+  --color-accent-terracotta-border: #f3d2c1;
+  --color-accent-terracotta-text: #9a4223;
+
+  /* Text Hierarchy */
+  --color-text-ink: #1a1b1f;
+  --color-text-umber: #5a5d66;
+  --color-text-ash: #8c9099;
+
+  /* Semantic Status — Submitted */
+  --color-status-submitted-text: #166534;
+  --color-status-submitted-bg: #ecfdf3;
+  --color-status-submitted-border: #bbf7d0;
+  --color-status-submitted-dot: #16a34a;
+
+  /* Semantic Status — Pending */
+  --color-status-pending-text: #92400e;
+  --color-status-pending-bg: #fffbeb;
+  --color-status-pending-border: #fde68a;
+  --color-status-pending-dot: #d97706;
+
+  /* Semantic Status — Overdue */
+  --color-status-overdue-text: #991b1b;
+  --color-status-overdue-bg: #fef2f2;
+  --color-status-overdue-border: #fecaca;
+  --color-status-overdue-dot: #dc2626;
+
+  /* Neutral Cohort Chips */
+  --color-status-neutral-text: #475569;
+  --color-status-neutral-bg: #f1f5f9;
+  --color-status-neutral-border: #cbd5e1;
+
+  /* Typography Families */
+  --font-serif: "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Border Radii */
+  --radius-card: 12px;
+  --radius-modal: 16px;
+  --radius-control: 8px;
+  --radius-sheet: 20px;
+
+  /* Soft Shadows (overlays, drawers, modals only) */
+  --shadow-overlay: 0 20px 48px -12px rgb(26 27 31 / 0.14),
+    0 4px 12px -4px rgb(26 27 31 / 0.06);
+  --shadow-drawer: -12px 0 36px -8px rgb(26 27 31 / 0.12);
+  --shadow-toast: 0 12px 28px -8px rgb(26 27 31 / 0.12);
+
+  /* Layout Dimensions */
+  --spacing-topbar: 64px;
+  --spacing-sidebar: 220px;
+  --spacing-sidebar-rail: 64px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas-ivory);
+    color: var(--color-text-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas-ivory);
+    color: var(--color-text-ink);
+  }
+
+  /* Clean lining tabular numerals for KPIs, IDs, and dates */
+  .font-tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Consistent keyboard focus ring across interactive controls */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-pine);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Reusable semantic layout helpers aligned with v2.0 flat-first philosophy */
+@layer components {
+  .je-card {
+    background-color: var(--color-surface-white);
+    border: 1px solid var(--color-border-sand);
+    border-radius: var(--radius-card);
+  }
+
+  .je-heading-editorial {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-text-ink);
+  }
+
+  .je-code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}

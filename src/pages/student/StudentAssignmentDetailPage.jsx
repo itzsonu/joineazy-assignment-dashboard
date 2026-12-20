@@ -1,0 +1,310 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Lock,
+  Receipt,
+  UserRound,
+} from 'lucide-react'
+import { DriveLinkCard, StatusBadge } from '@/components/common'
+import {
+  StudentEmptyState,
+  SubmissionFlowModal,
+  SubmissionReceiptModal,
+} from '@/components/student'
+import { useAssignments, useAuth, useToast } from '@/hooks'
+import {
+  formatDueDateTime,
+  formatTimestamp,
+  getRelativeDeadline,
+} from '@/utils/assignmentUtils'
+import { ASSIGNMENT_STATUS, ROUTES } from '@/utils/constants'
+
+export function StudentAssignmentDetailPage() {
+  const { assignmentId } = useParams()
+  const navigate = useNavigate()
+  const { currentUser } = useAuth()
+  const { getAssignmentByIdForStudent, confirmSubmission } = useAssignments()
+  const { showToast } = useToast()
+
+  const [flowOpen, setFlowOpen] = useState(false)
+  const [receiptOpen, setReceiptOpen] = useState(false)
+
+  const assignment = useMemo(
+    () => getAssignmentByIdForStudent(assignmentId, currentUser?.id),
+    [getAssignmentByIdForStudent, assignmentId, currentUser?.id],
+  )
+
+  if (!assignment) {
+    return (
+      <div className="space-y-5">
+        <Link
+          to={ROUTES.STUDENT_ASSIGNMENTS}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-umber transition-colors hover:text-brand-pine"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to Assignments
+        </Link>
+        <StudentEmptyState
+          mode="empty"
+          title="Assignment not available"
+          description="This assignment does not exist or is not assigned to your student account."
+        />
+      </div>
+    )
+  }
+
+  const isSubmitted = assignment.status === ASSIGNMENT_STATUS.SUBMITTED
+  const isOverdue = assignment.status === ASSIGNMENT_STATUS.OVERDUE
+  const relativeText = getRelativeDeadline(assignment.dueDate, assignment.status)
+
+  function handleConfirmFinal(payload) {
+    const result = confirmSubmission(payload)
+    if (result.ok) {
+      showToast({
+        variant: 'success',
+        message: `${assignment.courseCode} submission confirmed (${result.submission.submissionId})`,
+      })
+    }
+    return result
+  }
+
+  return (
+    <div className="space-y-6 pb-20 md:pb-0">
+      <Link
+        to={ROUTES.STUDENT_ASSIGNMENTS}
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-umber transition-colors hover:text-brand-pine"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        Back to Assignments
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Main Editorial Content Column */}
+        <article className="space-y-6 lg:col-span-8">
+          <div className="je-card p-6 sm:p-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="je-code rounded-[6px] border border-border-sand bg-canvas-ivory px-2.5 py-0.5 text-xs font-medium text-text-ink">
+                {assignment.courseCode}
+              </span>
+              <StatusBadge
+                status={assignment.status}
+                suffix={assignment.isLateSubmission ? '(Late)' : ''}
+              />
+            </div>
+
+            <h1 className="je-heading-editorial mt-3 text-2xl leading-tight sm:text-3xl">
+              {assignment.title}
+            </h1>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-umber">
+              <span className="inline-flex items-center gap-1.5">
+                <UserRound className="h-3.5 w-3.5 text-text-ash" aria-hidden="true" />
+                {assignment.instructorName}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 ${
+                  isOverdue ? 'font-semibold text-status-overdue-text' : ''
+                }`}
+              >
+                <Calendar className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+                Due {formatDueDateTime(assignment.dueDate)}
+                {!isSubmitted && relativeText && (
+                  <span className="opacity-85">({relativeText})</span>
+                )}
+              </span>
+            </div>
+
+            {/* Locked Submitted Banner (v2.0 §4.3) */}
+            {isSubmitted && assignment.submission && (
+              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-status-submitted-border bg-status-submitted-bg px-4 py-3 text-xs text-status-submitted-text">
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-status-submitted-dot"
+                  aria-hidden="true"
+                />
+                <span>
+                  Submitted on{' '}
+                  <strong className="font-tabular font-semibold">
+                    {formatTimestamp(assignment.submission.submittedAt)}
+                  </strong>{' '}
+                  · Your submission is locked and cannot be edited.
+                </span>
+              </div>
+            )}
+
+            {/* Overdue Notice Banner (v2.0 §4.2) */}
+            {isOverdue && (
+              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-status-overdue-border bg-status-overdue-bg px-4 py-3 text-xs text-status-overdue-text">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Deadline passed on{' '}
+                  <strong className="font-tabular font-semibold">
+                    {formatDueDateTime(assignment.dueDate)}
+                  </strong>
+                  . Confirmations submitted now will be timestamped and flagged as{' '}
+                  <strong>Late</strong>.
+                </span>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-3 border-t border-border-sand pt-5">
+              <h2 className="text-sm font-semibold text-text-ink">
+                Assignment Overview
+              </h2>
+              <p className="text-sm leading-relaxed text-text-umber">
+                {assignment.description}
+              </p>
+            </div>
+
+            {assignment.rubric?.length > 0 && (
+              <div className="mt-6 space-y-2.5 border-t border-border-sand pt-5">
+                <h2 className="text-sm font-semibold text-text-ink">
+                  Submission Checklist &amp; Rubric
+                </h2>
+                <ul className="space-y-2">
+                  {assignment.rubric.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2.5 text-xs leading-relaxed text-text-umber"
+                    >
+                      <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-sage-soft text-brand-pine">
+                        <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                      </span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-3 border-t border-border-sand pt-5">
+              <h2 className="text-sm font-semibold text-text-ink">
+                Reference Materials (Google Drive)
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {assignment.driveLinks.map((link) => (
+                  <DriveLinkCard
+                    key={`${assignment.id}-${link.label}`}
+                    label={link.label}
+                    url={link.url}
+                    isDemoPlaceholder={link.isDemoPlaceholder}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {/* Right Sticky Action Card */}
+        <aside className="lg:col-span-4">
+          <div className="je-card space-y-4 p-6 lg:sticky lg:top-[88px]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-text-ink">
+                Submission Status
+              </h2>
+              <StatusBadge
+                status={assignment.status}
+                suffix={assignment.isLateSubmission ? '(Late)' : ''}
+              />
+            </div>
+
+            {isSubmitted && assignment.submission ? (
+              <div className="space-y-3">
+                <div className="rounded-[8px] border border-border-sand bg-canvas-ivory p-3.5 text-xs">
+                  <p className="text-text-ash">Receipt ID</p>
+                  <p className="je-code mt-0.5 font-semibold text-text-ink">
+                    {assignment.submission.submissionId}
+                  </p>
+                  <p className="font-tabular mt-2 text-[11px] text-text-umber">
+                    Confirmed {formatTimestamp(assignment.submission.submittedAt)}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled
+                  className="flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-[8px] border border-status-submitted-border bg-status-submitted-bg px-4 py-2.5 text-xs font-semibold text-status-submitted-text opacity-85"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Already Submitted ✓
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setReceiptOpen(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+                >
+                  <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                  View Receipt
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-text-umber">
+                  Opening this assignment does not change its status. Use the button
+                  below once your work is ready to confirm submission in two steps.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setFlowOpen(true)}
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-[8px] px-4 py-2.5 text-xs font-semibold text-white transition-colors ${
+                    isOverdue
+                      ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                      : 'bg-brand-pine hover:bg-brand-pine-hover'
+                  }`}
+                >
+                  {isOverdue ? 'Submit Late Assignment' : 'Submit Assignment'}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile Sticky Bottom Submit Bar (v2.0 §4.8) */}
+      {!isSubmitted && (
+        <div className="fixed right-0 bottom-16 left-0 z-20 border-t border-border-sand bg-surface-white/95 px-4 py-3 backdrop-blur-sm md:hidden">
+          <button
+            type="button"
+            onClick={() => setFlowOpen(true)}
+            className={`flex w-full items-center justify-center gap-1.5 rounded-[8px] px-4 py-2.5 text-xs font-semibold text-white transition-colors ${
+              isOverdue
+                ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                : 'bg-brand-pine hover:bg-brand-pine-hover'
+            }`}
+          >
+            {isOverdue ? 'Submit Late Assignment' : 'Submit Assignment'}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Two-Step Submission Confirmation Flow */}
+      <SubmissionFlowModal
+        isOpen={flowOpen}
+        assignment={assignment}
+        student={currentUser}
+        onClose={() => setFlowOpen(false)}
+        onConfirmFinal={handleConfirmFinal}
+        onViewReceipt={() => setReceiptOpen(true)}
+        onReturnDashboard={() => navigate(ROUTES.STUDENT_HOME)}
+      />
+
+      {/* Submission Receipt & Optional Note Modal */}
+      <SubmissionReceiptModal
+        isOpen={receiptOpen}
+        onClose={() => setReceiptOpen(false)}
+        assignment={assignment}
+        student={currentUser}
+        submission={assignment.submission}
+      />
+    </div>
+  )
+}

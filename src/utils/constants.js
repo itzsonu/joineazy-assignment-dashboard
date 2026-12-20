@@ -1,0 +1,54 @@
+/**
+ * Canonical design & domain constants aligned with joineazy_ui_ux_design_spec.md (v2.0).
+ */
+
+export const ROLES = Object.freeze({
+  STUDENT: 'student',
+  ADMIN: 'admin',
+})
+
+export const ROUTES = Object.freeze({
+  LOGIN: '/login',
+  STUDENT_HOME: '/student/overview',
+  STUDENT_ASSIGNMENTS: '/student/assignments',
+  STUDENT_ARCHIVE: '/student/archive',
+  STUDENT_DETAIL: '/student/assignments/:assignmentId',
+  ADMIN_HOME: '/admin/dashboard',
+})
+
+export const STORAGE_KEYS = Object.freeze({
+  AUTH_SESSION: 'joineazy_auth_session_v1',
+  SUBMISSIONS: 'joineazy_submissions_v1',
+})
+
+export const ASSIGNMENT_STATUS = Object.freeze({
+  SUBMITTED: 'Submitted',
+  PENDING: 'Pending',
+  OVERDUE: 'Overdue',
+})
+
+export const SORT_OPTIONS = Object.freeze({
+  DUE_ASC: 'due-asc',
+  DUE_DESC: 'due-desc',
+  CODE_ASC: 'code-asc',
+})
+
+export const STUDENT_NAV_ITEMS = Object.freeze([
+  { label: 'Overview', path: '/student/overview' },
+  { label: 'Assignments', path: '/student/assignments' },
+  { label: 'Archive', path: '/student/archive' },
+])
+
+export const ADMIN_NAV_ITEMS = Object.freeze([
+  { label: 'Dashboard', path: '/admin/dashboard' },
+  { label: 'Assignments', path: '/admin/assignments' },
+  { label: 'Students', path: '/admin/students' },
+])
+
+export function getHomeRouteForRole(role) {
+  return role === ROLES.ADMIN ? ROUTES.ADMIN_HOME : ROUTES.STUDENT_HOME
+}
+
+export function getStudentDetailRoute(assignmentId) {
+  return `/student/assignments/${assignmentId}`
+}

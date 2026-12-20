@@ -1,0 +1,169 @@
+import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
+
+export function makeSubmissionKey(assignmentId, studentId) {
+  return `${assignmentId}::${studentId}`
+}
+
+export function getAssignmentStatusForStudent(
+  assignment,
+  submission,
+  nowMs = Date.now(),
+) {
+  if (submission && submission.submittedAt) {
+    return ASSIGNMENT_STATUS.SUBMITTED
+  }
+  const dueMs = new Date(assignment.dueDate).getTime()
+  if (Number.isFinite(dueMs) && nowMs > dueMs) {
+    return ASSIGNMENT_STATUS.OVERDUE
+  }
+  return ASSIGNMENT_STATUS.PENDING
+}
+
+export function resolveStudentAssignments(
+  assignments,
+  submissionsByKey,
+  studentId,
+  usersById,
+  nowMs = Date.now(),
+) {
+  if (!studentId) return []
+
+  return assignments
+    .filter((assignment) => assignment.assignedStudentIds.includes(studentId))
+    .map((assignment) => {
+      const key = makeSubmissionKey(assignment.id, studentId)
+      const submission = submissionsByKey[key] ?? null
+      const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
+      const instructor = usersById?.[assignment.instructorId] ?? null
+
+      return {
+        ...assignment,
+        instructorName: instructor?.name ?? 'Faculty Instructor',
+        instructorInitials: instructor?.initials ?? 'FI',
+        submission,
+        status,
+        isLateSubmission: Boolean(submission?.isLate),
+      }
+    })
+}
+
+export function computeProgressStats(studentAssignments) {
+  const total = studentAssignments.length
+  let submitted = 0
+  let pending = 0
+  let overdue = 0
+
+  for (const item of studentAssignments) {
+    if (item.status === ASSIGNMENT_STATUS.SUBMITTED) submitted += 1
+    else if (item.status === ASSIGNMENT_STATUS.OVERDUE) overdue += 1
+    else pending += 1
+  }
+
+  const percentage = total > 0 ? Math.round((submitted / total) * 100) : 0
+  return { total, submitted, pending, overdue, percentage }
+}
+
+export function filterAndSortAssignments(
+  list,
+  { query = '', status = 'All', sortBy = SORT_OPTIONS.DUE_ASC } = {},
+) {
+  const normalizedQuery = query.trim().toLowerCase()
+
+  const filtered = list.filter((item) => {
+    const matchesStatus = status === 'All' || item.status === status
+    if (!matchesStatus) return false
+
+    if (!normalizedQuery) return true
+    return (
+      item.title.toLowerCase().includes(normalizedQuery) ||
+      item.courseCode.toLowerCase().includes(normalizedQuery) ||
+      item.description.toLowerCase().includes(normalizedQuery) ||
+      (item.instructorName ?? '').toLowerCase().includes(normalizedQuery)
+    )
+  })
+
+  return [...filtered].sort((a, b) => {
+    if (sortBy === SORT_OPTIONS.DUE_DESC) {
+      return new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime()
+    }
+    if (sortBy === SORT_OPTIONS.CODE_ASC) {
+      return a.courseCode.localeCompare(b.courseCode)
+    }
+    // Canonical default: strict chronological ascending due date.
+    return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
+  })
+}
+
+export function formatDueDate(isoString) {
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return 'TBD'
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  }).format(date)
+}
+
+export function formatDueDateTime(isoString) {
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return 'TBD'
+  const dayPart = formatDueDate(isoString)
+  const timePart = new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date)
+  return `${dayPart} · ${timePart}`
+}
+
+export function formatTimestamp(isoString) {
+  return formatDueDateTime(isoString)
+}
+
+export function getRelativeDeadline(isoString, status, nowMs = Date.now()) {
+  if (status === ASSIGNMENT_STATUS.SUBMITTED) {
+    return 'Submitted'
+  }
+  const dueMs = new Date(isoString).getTime()
+  if (!Number.isFinite(dueMs)) return ''
+
+  const diffDays = Math.ceil((dueMs - nowMs) / (1000 * 60 * 60 * 24))
+
+  if (status === ASSIGNMENT_STATUS.OVERDUE || diffDays < 0) {
+    const daysLate = Math.max(1, Math.floor((nowMs - dueMs) / (1000 * 60 * 60 * 24)))
+    return `${daysLate} ${daysLate === 1 ? 'day' : 'days'} overdue`
+  }
+
+  if (diffDays === 0) return 'Due today'
+  if (diffDays === 1) return 'Due tomorrow'
+  return `${diffDays} days left`
+}
+
+export function formatDriveLinkCount(count) {
+  return `${count} ${count === 1 ? 'Drive link' : 'Drive links'}`
+}
+
+/**
+ * Checks whether a resource URL is a valid HTTPS Google Drive / Docs share link
+ * (and rejects fabricated placeholder IDs).
+ */
+export function isValidGoogleDriveUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false
+  try {
+    const parsed = new URL(url.trim())
+    if (parsed.protocol !== 'https:') return false
+    const allowedHosts = ['drive.google.com', 'docs.google.com']
+    if (!allowedHosts.includes(parsed.hostname.toLowerCase())) return false
+    if (parsed.pathname.includes('joineazy-')) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function generateSubmissionId(courseCode, studentId) {
+  const codeNum = (courseCode ?? 'ASGN').replace(/\D/g, '') || '000'
+  const studentSuffix = (studentId ?? '00').slice(-2)
+  const nonce = String(Date.now()).slice(-2)
+  return `SUB-${codeNum}-${studentSuffix}${nonce}`
+}
