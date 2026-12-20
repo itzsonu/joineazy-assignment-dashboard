@@ -1,562 +1,176 @@
 # Joineazy — Assignment & Review Dashboard (Task 1)
 
-A responsive dashboard for a student-assignment system with two roles: **Student** and **Admin (Professor)**. Built with **React.js** and **Tailwind CSS**, with no backend. Data is persisted in `localStorage` and survives page refresh.
+A modern, responsive educational SaaS web application connecting **Professors (Admins)** and **Students**, built with **React 19**, **Vite 6**, **React Router 7**, and **Tailwind CSS v4** — with no backend required. All state persists cleanly in browser storage (`localStorage` and `sessionStorage`).
 
-This project was built for the **Joineazy Frontend Intern Assignment — Task 1**.
-
----
-
-## Live Links
-
-- **GitHub Repository:** `<https://github.com/your-username/your-repo-name>`
-- **Deployed Link:** `<https://your-deployed-link.vercel.app>`
-- **Demo Video:** `<https://loom.com/your-demo-video-or-google-drive-link>`
-- **Submission PDF:** `FullName-Task1.pdf`
-
-> The submission PDF should contain the GitHub link, deployed link, and demo video link.
+Built for the **Joineazy Frontend Intern Assignment — Task 1**.
 
 ---
 
-## What This App Does
+## Links
 
-The app provides a mock login / role switcher with seeded users. Each user sees only their own data.
-
-### Student View
-
-- Lists assignments assigned to the logged-in student.
-- Each assignment shows:
-  - Title
-  - Description
-  - Due date
-  - Status
-  - Drive link
-- Two-step submission confirmation:
-  1. Student clicks **“Yes, I have submitted”**
-  2. A final confirmation dialog appears
-  3. After confirmation, status changes to **Submitted**
-- Overall progress indicator, e.g. **“3 of 5 submitted”**.
-
-### Admin View
-
-- Create, edit, and delete assignments.
-- Add a Drive link for external submission.
-- Assign assignments to:
-  - All students, or
-  - Selected students
-- For each assignment the admin created:
-  - Every student’s status: **Submitted** or **Not Submitted**
-  - Progress bar showing class completion rate
-- Admins see only assignments they created.
-
-### General
-
-- Fully responsive on mobile and desktop.
-- Data saved in `localStorage` and survives page refresh.
-- Sensible empty, loading, and error states.
+- **GitHub Repository:** https://github.com/itzsonu/joineazy-assignment-dashboard
+- **Deployed Application:** _Pending deployment_
+- **Demo Video (3–5 min):** _Pending recording_
+- **Submission PDF:** `FullName-Task1.pdf` _(to be exported after deployment & video links are finalized)_
 
 ---
 
-## Tech Stack
+## Features
 
-- **React.js**
-- **Tailwind CSS**
-- **Vite**
-- **localStorage** for persistence
-- **Context API** for auth and assignment data
-- **React hooks**: `useState`, `useEffect`, custom hooks
-- **Vitest + React Testing Library** for basic tests
-- **ESLint + Prettier** for code quality
+### Authentication & Role Management
+- Split editorial dual-role login (**Student Portal** and **Faculty Admin** tabs) with quick seeded account picker.
+- Inline email/password validation, role-mismatch detection, loading spinner, password visibility toggle, and demo University SSO button for faculty.
+- **Remember Me** persistence:
+  - **Checked:** saves session to `localStorage` (survives browser restart).
+  - **Unchecked:** saves session to `sessionStorage` (current tab only).
+- Protected React Router routes redirect unauthenticated users to `/login` and redirect cross-role access attempts back to the user's permitted home route.
+
+### Student Portal (`Overview · Assignments · Archive`)
+- **Overview:** Dynamic greeting, overall completion progress ring & segmented bar, `Submitted` / `Pending` / `Overdue` KPI tiles, overdue alert banner (when applicable), prioritized `Up Next` queue, and `Recently Completed` feed.
+- **Assignments:** Live search (title, course code, description, professor), count-badged status filter pills (zero-count pills stay visible), strict chronological sorting (`Due Date: Soonest`, `Due Date: Latest`, `Course Code: A–Z`), and dual-mode empty states (`No assignments yet` & `No matching assignments` with `Clear Filters`).
+- **Assignment Details:** Full brief, rubric checklist, Google Drive reference section (genuine HTTPS Google Drive/Docs links open safely in a new tab; unlinked seeded items render honestly as non-clickable **Demo** placeholders), and distinct `Pending`, `Overdue`, and locked `Submitted` states.
+- **Two-Step Submission Confirmation:**
+  1. Step 1 asks *"Have you submitted this assignment?"* with two required attestation checkboxes, optional professor note (up to 300 chars), and a disabled CTA until checked (**"Yes, I have submitted"**).
+  2. Step 2 displays a final lock warning (noting `(Late)` when past due) before recording the timestamp and receipt ID.
+- **Submission Receipt:** Displays tabular receipt ID, assignment details, student info, timestamp, and optional professor note, with isolated **`@media print`** receipt printing.
+- **Archive:** Completed coursework pre-filtered to `Submitted` with search and receipt access.
+
+### Admin / Faculty Console (`Dashboard · Assignments · Students`)
+- **Strict Creator-Based Isolation:** Each instructor sees, edits, monitors, and deletes **only** the assignments they created (`AD-01` cannot access `AD-02`'s assignments, even via direct URL).
+- **Dashboard:** Dynamically calculated KPIs (`My Assignments`, `Class Completion %`, `Assigned Students`, `Overdue Submissions`), fixed-width horizontal completion bar chart with legend, multi-segment SVG donut chart, and overdue follow-up reminder rows.
+- **Assignment Management (CRUD):** Search, cohort filter (`All`, `All Students`, `Selected`), sort dropdown, desktop table + mobile stacked cards, **Create / Edit** slide-over drawer (mobile bottom sheet) with repeatable Drive link rows (Display Label + HTTPS Drive/Docs URL or Demo placeholder), **All Students** vs. **Selected Students** allocation, warning when unassigning a student with an existing submission, and destructive **Delete** confirmation modal stating downstream impact.
+- **Individual Assignment Monitoring:** Breadcrumb, `Edit` & formula-safe **CSV Export**, summary strip, filter pills, tracking table displaying **every assigned student** (`Submitted` / `Pending` / `Overdue`, timestamp, `View Receipt` reusing the shared receipt modal, `Remind` / `Remind All Overdue`), and *Waiting for submissions* empty state.
+- **Students Overview:** All 5 seeded students with assigned/submitted/pending/overdue counts and completion percentages scoped strictly to the logged-in admin's own assignments.
 
 ---
 
-## Seeded Users
+## Tech Stack (Installed Dependencies)
 
-The app uses a mock login / role switcher with seeded users.
+- **UI & Routing:** `react@^19.1.0`, `react-dom@^19.1.0`, `react-router-dom@^7.6.0`
+- **Icons:** `lucide-react@^0.511.0`
+- **Styling:** `tailwindcss@^4.1.7`, `@tailwindcss/vite@^4.1.7`
+- **Build & Dev Server:** `vite@^6.3.5` (resolved `6.4.6`), `@vitejs/plugin-react@^4.4.1`
+- **Linting:** `eslint@^9.25.0`, `@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`
+- **Persistence:** Browser `localStorage` & `sessionStorage` (no backend or external database)
 
-| Role | Name | Email |
-|---|---|---|
-| Admin | Prof. Ada Lovelace | `admin1@example.com` |
-| Admin | Prof. Alan Turing | `admin2@example.com` |
-| Student | Student One | `student1@example.com` |
-| Student | Student Two | `student2@example.com` |
-| Student | Student Three | `student3@example.com` |
-| Student | Student Four | `student4@example.com` |
-| Student | Student Five | `student5@example.com` |
+> **Note:** Vitest, React Testing Library, and Prettier are **not** installed in this project. Use the commands listed under **Scripts** below.
 
-> Update names/emails to match your implementation.
+---
+
+## Seeded Accounts
+
+Any non-empty password works for a seeded email matching the selected portal tab (selecting a seeded card auto-fills demo credentials).
+
+### Admin (Professor) Accounts
+
+| ID | Name | Email | Seeded Assignments Owned |
+| :--- | :--- | :--- | :--- |
+| `AD-01` | Dr. Ananya Rao | `ananya.rao@joineazy.edu` | `CS-401`, `CS-405`, `CS-412` |
+| `AD-02` | Prof. David Miller | `david.miller@joineazy.edu` | `SE-310`, `SE-302` |
+
+### Student Accounts
+
+| ID | Name | Email | Initial Seeded Progress |
+| :--- | :--- | :--- | :--- |
+| `ST-2026-01` | Aarav Sharma | `aarav.sharma@joineazy.edu` | 3 / 5 Submitted (60%) |
+| `ST-2026-02` | Maya Patel | `maya.patel@joineazy.edu` | 5 / 5 Submitted (100%) |
+| `ST-2026-03` | Liam O'Connor | `liam.oconnor@joineazy.edu` | 2 / 4 Submitted (50%, 1 Overdue) |
+| `ST-2026-04` | Sofia Martinez | `sofia.martinez@joineazy.edu` | 2 / 4 Submitted (50%, 1 Overdue) |
+| `ST-2026-05` | Noah Kim | `noah.kim@joineazy.edu` | 3 / 5 Submitted (60%) |
+
+**Seeded Class Rollup:** `15 Submitted + 6 Pending + 2 Overdue = 23 assigned slots → 65.2%`  
+*(Google Drive links on the 5 seeded assignments are intentionally flagged as non-clickable **Demo** placeholders with `url: null` so no fabricated external URLs are shipped. Real `https://drive.google.com/...` or `https://docs.google.com/...` share URLs can be entered via Edit or Create Assignment.)*
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
+- Node.js 18+ (developed on Node `v24.14.1`)
+- npm
 
-- Node.js 18+
-- npm or pnpm
-
-### Installation
+### Installation & Local Dev
 
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/itzsonu/joineazy-assignment-dashboard.git
+cd joineazy-assignment-dashboard
 npm install
-```
-
-### Run Locally
-
-```bash
 npm run dev
 ```
 
-Open the URL shown in the terminal, usually:
+Open **http://localhost:5173/** in your browser.
 
-```bash
-http://localhost:5173
-```
+### Scripts
 
-### Build for Production
-
-```bash
-npm run build
-```
-
-### Preview Production Build
-
-```bash
-npm run preview
-```
-
-### Run Tests
-
-```bash
-npm test
-```
-
-### Reset Local Data
-
-The app seeds demo data on first load. To reset it, clear the following keys from browser `localStorage`:
-
-```text
-joineazy.users
-joineazy.assignments
-joineazy.submissions
-joineazy.currentUserId
-joineazy.theme
-```
-
-Or run this in the browser console:
-
-```js
-Object.keys(localStorage)
-  .filter((key) => key.startsWith("joineazy."))
-  .forEach((key) => localStorage.removeItem(key));
-location.reload();
-```
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Create production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint across all `.js` and `.jsx` files |
 
 ---
 
-## How to Use
+## Browser Storage Keys & Reset
 
-### As a Student
+| Key | Storage | Purpose |
+| :--- | :--- | :--- |
+| `joineazy_auth_session_v1` | `localStorage` (Remember me checked) or `sessionStorage` (unchecked) | Active authenticated session `{ userId, role, rememberMe, signedInAt }` |
+| `joineazy_assignments_v1` | `localStorage` | Full persisted assignments list (seeded on first load) |
+| `joineazy_submissions_v1` | `localStorage` | Full snapshot of confirmed submissions (`{ __full: true, records }`) so deleted assignment records stay removed across refreshes |
 
-1. Open the app and select a student from the mock login / role switcher.
-2. View assignments assigned to you.
-3. Open the Drive link if you need to submit externally.
-4. Click **“Yes, I have submitted”**.
-5. Confirm in the final dialog.
-6. The assignment status changes to **Submitted**.
-7. Check the overall progress indicator, e.g. **“3 of 5 submitted”**.
+To reset all demo data back to the initial seeded state, run in the browser DevTools console:
 
-### As an Admin
-
-1. Open the app and select an admin from the mock login / role switcher.
-2. Create a new assignment with title, description, due date, and Drive link.
-3. Assign it to all students or selected students.
-4. Edit or delete assignments you created.
-5. View each assignment’s student status list and class completion progress bar.
-6. Use search/filter/sort to find assignments.
+```js
+['joineazy_auth_session_v1', 'joineazy_assignments_v1', 'joineazy_submissions_v1'].forEach((k) => {
+  localStorage.removeItem(k);
+  sessionStorage.removeItem(k);
+});
+location.reload();
+```
 
 ---
 
 ## Folder Structure
 
 ```text
-assignment-review-dashboard/
+joineazy/
 ├── public/
-│   └── favicon.svg
+│   └── favicon.svg                 # Canonical interlocking bookmark-check monogram
 ├── src/
+│   ├── assets/
+│   │   ├── icons/                  # GoogleDriveIcon.jsx
+│   │   └── illustrations/          # EmptyTrayIllustration.jsx
 │   ├── components/
-│   │   ├── auth/
-│   │   │   ├── LoginForm.jsx
-│   │   │   └── RoleSwitcher.jsx
-│   │   ├── common/
-│   │   │   ├── Button.jsx
-│   │   │   ├── Modal.jsx
-│   │   │   ├── Badge.jsx
-│   │   │   ├── ProgressBar.jsx
-│   │   │   ├── EmptyState.jsx
-│   │   │   ├── LoadingState.jsx
-│   │   │   └── ErrorState.jsx
-│   │   ├── student/
-│   │   │   ├── StudentDashboard.jsx
-│   │   │   ├── StudentProgressSummary.jsx
-│   │   │   ├── StudentAssignmentCard.jsx
-│   │   │   └── SubmissionConfirmModal.jsx
-│   │   └── admin/
-│   │       ├── AdminDashboard.jsx
-│   │       ├── AdminAssignmentFormModal.jsx
-│   │       ├── AdminAssignmentCard.jsx
-│   │       ├── StudentStatusList.jsx
-│   │       └── ConfirmDeleteModal.jsx
-│   ├── context/
-│   │   ├── AuthContext.jsx
-│   │   └── DataContext.jsx
-│   ├── data/
-│   │   └── seedData.js
-│   ├── hooks/
-│   │   ├── useLocalStorage.js
-│   │   └── useAssignments.js
+│   │   ├── common/                 # Avatar, DriveLinkChip, Logo, ModalShell, ProgressRing, ProtectedRoute, PublicOnlyRoute, StatusBadge
+│   │   ├── student/                # AssignmentRowCard, StudentEmptyState, SubmissionFlowModal, SubmissionReceiptModal
+│   │   └── admin/                  # AdminEmptyState, AssignmentFormDrawer, DeleteAssignmentModal
+│   ├── context/                    # AuthContext, AssignmentContext, ToastContext (+ standalone *ContextValue.js files)
+│   ├── data/                       # users.js, assignments.js (canonical seeded dataset)
+│   ├── hooks/                      # useAuth, useAssignments, useToast, useEscapeKey
+│   ├── layouts/                    # StudentLayout (top bar + mobile bottom nav), AdminLayout (flush Spruce sidebar + rail + mobile drawer)
 │   ├── pages/
-│   │   ├── LoginPage.jsx
-│   │   ├── StudentPage.jsx
-│   │   └── AdminPage.jsx
-│   ├── utils/
-│   │   ├── storage.js
-│   │   ├── date.js
-│   │   └── progress.js
-│   ├── tests/
-│   │   ├── progress.test.js
-│   │   └── submissionFlow.test.jsx
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-├── .eslintrc.cjs
-├── .prettierrc
-├── index.html
+│   │   ├── auth/                   # LoginPage.jsx
+│   │   ├── student/                # StudentOverviewPage, StudentAssignmentsPage, StudentAssignmentDetailPage, StudentArchivePage
+│   │   └── admin/                  # AdminDashboardPage, AdminAssignmentsPage, AdminAssignmentMonitoringPage, AdminStudentsPage
+│   ├── services/                   # authService.js, assignmentService.js, submissionService.js
+│   ├── utils/                      # constants.js, assignmentUtils.js, adminUtils.js
+│   ├── App.jsx                     # Router & provider composition
+│   ├── index.css                   # Tailwind v4 @theme tokens, base styles & @media print receipt isolation
+│   └── main.jsx                    # React root entry point
+├── eslint.config.js
+├── index.html                      # Google Fonts (Source Serif 4, Plus Jakarta Sans, JetBrains Mono)
 ├── package.json
-├── tailwind.config.js
-├── vite.config.js
-└── README.md
-```
-
-> Adjust the folder structure above if your implementation differs.
-
----
-
-## Component Architecture
-
-```text
-App
-└── AppProviders
-    ├── AuthProvider
-    └── DataProvider
-        ├── LoginPage / RoleSwitcher
-        ├── StudentPage
-        │   ├── StudentProgressSummary
-        │   ├── AssignmentFilters
-        │   ├── StudentAssignmentCard
-        │   │   ├── StatusBadge
-        │   │   ├── DueDate
-        │   │   └── DriveLink
-        │   └── SubmissionConfirmModal
-        └── AdminPage
-            ├── AdminAssignmentFormModal
-            ├── AssignmentFilters
-            ├── AdminAssignmentCard
-            │   ├── ClassProgressBar
-            │   └── StudentStatusList
-            └── ConfirmDeleteModal
-```
-
-### Key Components
-
-| Component | Responsibility |
-|---|---|
-| `AuthContext` | Current user, mock login/logout, role switching |
-| `DataContext` | Users, assignments, submissions, CRUD actions |
-| `useLocalStorage` | Read/write state to `localStorage` |
-| `StudentDashboard` | Student assignment list and progress |
-| `StudentAssignmentCard` | Assignment details and submission action |
-| `SubmissionConfirmModal` | Two-step submission confirmation |
-| `AdminDashboard` | Admin assignment management |
-| `AdminAssignmentFormModal` | Create/edit assignment form |
-| `StudentStatusList` | Per-student submitted/not submitted status |
-| `ProgressBar` | Reusable completion progress bar |
-| `EmptyState` | No assignments/users/matches state |
-| `LoadingState` | Loading skeleton/spinner |
-| `ErrorState` | Error fallback and retry/reset |
-
----
-
-## Data Model
-
-```ts
-type Role = "student" | "admin";
-
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-};
-
-type Assignment = {
-  id: string;
-  title: string;
-  description: string;
-  dueDate: string; // ISO date string
-  driveLink: string;
-  createdBy: string; // admin user id
-  assignedTo: "all" | string[]; // "all" or student ids
-  createdAt: string;
-  updatedAt: string;
-};
-
-type Submission = {
-  id: string;
-  assignmentId: string;
-  studentId: string;
-  status: "submitted" | "not_submitted";
-  submittedAt?: string;
-};
-```
-
-### localStorage Keys
-
-```text
-joineazy.users
-joineazy.assignments
-joineazy.submissions
-joineazy.currentUserId
-joineazy.theme
-```
-
-The app seeds default data if these keys are missing or invalid.
-
----
-
-## State Management
-
-### AuthContext
-
-- Stores `currentUser`.
-- Provides `login(userId)`, `logout()`, and `switchRole(userId)`.
-- Persists `currentUserId` in `localStorage`.
-
-### DataContext
-
-- Stores `users`, `assignments`, and `submissions`.
-- Provides:
-  - `createAssignment`
-  - `updateAssignment`
-  - `deleteAssignment`
-  - `submitAssignment`
-- Persists all changes to `localStorage`.
-
-### Derived Selectors
-
-- Student assignments: assignments where `assignedTo === "all"` or `assignedTo.includes(studentId)`.
-- Admin assignments: assignments where `createdBy === currentUser.id`.
-- Student progress: submitted count / total assigned assignments.
-- Admin class progress: submitted students / total assigned students.
-
----
-
-## Key Design Decisions
-
-1. **No backend**
-   - The assignment allows `localStorage` or a mock API.
-   - `localStorage` keeps the app simple, deployable, and refresh-safe without server setup.
-
-2. **Role-based data isolation**
-   - Students only receive assignments assigned to them.
-   - Admins only receive assignments they created.
-   - This is enforced in selectors/context rather than only in the UI.
-
-3. **Mock authentication**
-   - A role switcher / login screen is used instead of real auth.
-   - This matches the assignment requirement and makes demoing both roles easy.
-
-4. **Two-step submission confirmation**
-   - Prevents accidental submissions.
-   - Uses a modal dialog with explicit confirm/cancel actions.
-
-5. **Progress computed from submissions**
-   - Progress is derived from the `submissions` collection instead of being stored separately.
-   - This avoids inconsistent duplicated state.
-
-6. **Assignment targeting**
-   - `assignedTo` supports either `"all"` or an array of student IDs.
-   - Makes “assign to all” and “assign to selected students” straightforward.
-
-7. **Persistence layer**
-   - Storage access is isolated in `utils/storage.js` and `useLocalStorage`.
-   - Makes it easier to swap to a mock API later.
-
-8. **Responsive design**
-   - Mobile-first Tailwind classes.
-   - Cards on mobile, wider layouts/tables on desktop where appropriate.
-
-9. **Accessibility**
-   - Semantic buttons and labels.
-   - Keyboard-accessible modals.
-   - Visible focus states.
-   - ARIA attributes for dialogs and progress bars where appropriate.
-
-10. **Error handling**
-    - Invalid or corrupted `localStorage` data falls back to seed data.
-    - UI shows an error state with a reset option.
-
-### Trade-offs
-
-- `localStorage` is per-browser and not shared across devices/users.
-- Mock auth is not secure and is only for demonstration.
-- No real-time updates or concurrency handling.
-- Drive links are external and not validated beyond basic URL checks.
-
----
-
-## Empty, Loading, and Error States
-
-- **Loading:** Shows a loading skeleton/spinner while hydrating from `localStorage`.
-- **Empty student view:** “No assignments assigned yet.”
-- **Empty admin view:** “You haven’t created any assignments yet.”
-- **Empty filter result:** “No assignments match your filters.”
-- **Error state:** Shown if stored data cannot be parsed; includes a reset/retry action.
-- **Form validation errors:** Required title, due date, valid Drive URL, and at least one student when assigning to selected students.
-
----
-
-## Responsive Design
-
-- **Mobile**
-  - Single-column cards
-  - Stacked form fields
-  - Full-width modals/buttons
-- **Tablet**
-  - Two-column assignment grid where appropriate
-- **Desktop**
-  - Wider dashboard layout
-  - Side-by-side progress/status views
-  - Table-like status list for admin assignment details
-
----
-
-## Accessibility
-
-- Keyboard navigation for role switcher, buttons, modals, and forms.
-- Modal focus management and Escape-to-close.
-- Labels associated with form inputs.
-- `aria-label` / `aria-labelledby` for dialogs and progress bars.
-- Status badges include text, not color alone.
-- Sufficient color contrast in light and dark modes.
-
----
-
-## Bonus Features
-
-The assignment lists the following as nice-to-have. Update this checklist to match what you actually implemented.
-
-- [ ] Search assignments by title/description
-- [ ] Filter by status
-- [ ] Filter by due date / overdue
-- [ ] Sorting by due date/title
-- [ ] Overdue highlighting
-- [ ] Dark mode
-- [ ] Small animations/transitions
-- [ ] Accessibility improvements
-- [ ] Basic tests
-- [ ] TypeScript
-
----
-
-## Testing
-
-Basic tests cover core logic such as:
-
-- Student progress calculation
-- Admin class completion calculation
-- Assignment filtering
-- Submission status update flow
-
-Run tests with:
-
-```bash
-npm test
+├── vercel.json                     # SPA rewrite fallback for /student/* and /admin/* routes
+└── vite.config.js
 ```
 
 ---
 
-## Deployment
+## Design Decisions (UI/UX Spec v2.0 — *Editorial Academic Clarity*)
 
-This app can be deployed to **Vercel** or **Netlify**.
-
-### Vercel
-
-1. Push the repository to GitHub.
-2. Import the repo in Vercel.
-3. Framework preset: **Vite**
-4. Build command: `npm run build`
-5. Output directory: `dist`
-
-### Netlify
-
-1. Push the repository to GitHub.
-2. Import the repo in Netlify.
-3. Build command: `npm run build`
-4. Publish directory: `dist`
-
----
-
-## Demo Video
-
-A 3–5 minute walkthrough covering:
-
-1. Student login / role switch
-2. Student assignment list and progress
-3. Two-step submission confirmation
-4. Admin login / role switch
-5. Creating and assigning an assignment
-6. Viewing student statuses and class progress
-7. Persistence after refresh
-
-**Video link:** `<https://loom.com/your-demo-video-or-google-drive-link>`
-
----
-
-## Submission Checklist
-
-- [ ] Public GitHub repository with meaningful commit history
-- [ ] Deployed on Vercel or Netlify
-- [ ] Demo video link set to “anyone with the link”
-- [ ] `FullName-Task1.pdf` contains GitHub, deployed, and demo video links
-- [ ] README includes setup, folder structure, component architecture, and key design decisions
-- [ ] App works on mobile and desktop
-- [ ] Data survives page refresh via `localStorage`
-- [ ] Empty, loading, and error states are implemented
-- [ ] Submitted before the deadline: **Tuesday, 22nd December 2026, 10:00 AM**
-
----
-
-## Future Improvements
-
-- Replace `localStorage` with a mock API or real backend.
-- Add real authentication and role-based access control.
-- Add pagination and bulk assignment actions.
-- Add email/notification reminders for due dates.
-- Add richer submission metadata and file uploads.
-- Add end-to-end tests with Playwright.
-- Add i18n and more advanced accessibility audits.
-
----
-
-## License
-
-This project is created for the Joineazy Frontend Intern Assignment. Original work only.
-
----
-
-## Acknowledgements
-
-- Joineazy for the assignment brief
-- React, Tailwind CSS, Vite, and the open-source community
+- **Palette:** Warm Ivory canvas (`#FAF9F6`), Soft Linen troughs (`#EFECE6`), Pure White surfaces (`#FFFFFF`), Sandstone hairline borders (`#E8E5DF`), Deep Forest Pine (`#1E4D40`), Archival Spruce (`#173B31`), and Warm Terracotta (`#C8643C`).
+- **Role Differentiation:** Airy horizontal **top bar** + soft sage `STUDENT` badge for Students vs. flush edge-to-edge **Archival Spruce sidebar** + terracotta `FACULTY` badge for Admins — clearly distinct roles sharing one cohesive product identity.
+- **Typography:** `Source Serif 4` editorial display headings, `Plus Jakarta Sans` UI copy, `JetBrains Mono` lining tabular IDs & course codes (`CS-401`, `SUB-401-A9`).
+- **Safety & Accessibility:** Status always combines color + dot + explicit label (`Submitted`, `Pending`, `Overdue`), `:focus-visible` pine rings, `Escape` modal dismissal, `prefers-reduced-motion` support, formula-injection-safe CSV export (`escapeCsvCell`), and isolated `@media print` receipt printing.
+- **Deployment Ready:** `vercel.json` rewrites all routes to `/index.html` so direct visits and refreshes on `/student/*` and `/admin/*` work cleanly on Vercel.

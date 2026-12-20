@@ -158,7 +158,11 @@ export function StudentOverviewPage() {
                   percentage={stats.percentage}
                   size={104}
                   strokeWidth={10}
-                  color={stats.overdue > 0 ? '#C8643C' : '#1E4D40'}
+                  color={
+                    stats.overdue > 0
+                      ? 'var(--color-accent-terracotta)'
+                      : 'var(--color-brand-pine)'
+                  }
                   label="Overall assignment completion"
                 />
 

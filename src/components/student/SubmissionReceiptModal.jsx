@@ -23,6 +23,7 @@ export function SubmissionReceiptModal({
       title="Submission Receipt"
       subtitle="Immutable confirmation record stored in Joineazy."
       maxWidthClass="max-w-[520px]"
+      panelClassName="je-print-receipt"
       headerSlot={
         <div className="mb-2.5 flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-full border border-status-submitted-border bg-status-submitted-bg">
@@ -92,7 +93,7 @@ export function SubmissionReceiptModal({
           </p>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-border-sand pt-4">
+        <div className="je-no-print flex items-center justify-end gap-2.5 border-t border-border-sand pt-4">
           <button
             type="button"
             onClick={() => window.print()}

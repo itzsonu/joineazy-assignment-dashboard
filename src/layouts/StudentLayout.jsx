@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Archive,
   BookOpenCheck,
@@ -7,7 +7,7 @@ import {
   LogOut,
   UserRound,
 } from 'lucide-react'
-import { Avatar, Logo, ModalShell } from '@/components/common'
+import { Avatar, Logo, ModalShell, ThemeToggle } from '@/components/common'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES, ROUTES, STUDENT_NAV_ITEMS } from '@/utils/constants'
 
@@ -19,13 +19,14 @@ const NAV_ICON_MAP = {
 
 /**
  * Canonical Student Portal Shell (v2.0 §2.1):
- * - Desktop/Tablet: 64px top bar with Logo + STUDENT badge,
- *   exact nav tabs (Overview, Assignments, Archive), avatar + logout.
+ * - Skip-to-content link + theme toggle + subtle page transition.
+ * - Desktop/Tablet: 64px top bar (Overview, Assignments, Archive).
  * - Mobile (≤ 767px): Fixed bottom tab bar (Overview, Assignments, Archive, Account).
  */
 export function StudentLayout() {
   const { currentUser, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [accountOpen, setAccountOpen] = useState(false)
 
   function handleLogout() {
@@ -36,6 +37,10 @@ export function StudentLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas-ivory text-text-ink">
+      <a href="#student-main" className="je-skip-link">
+        Skip to main content
+      </a>
+
       {/* Desktop & Tablet Top Bar */}
       <header className="sticky top-0 z-30 h-topbar border-b border-border-sand bg-surface-white">
         <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
@@ -64,7 +69,9 @@ export function StudentLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="light" />
+
             <button
               type="button"
               onClick={() => setAccountOpen(true)}
@@ -90,8 +97,14 @@ export function StudentLayout() {
       </header>
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-7 pb-24 sm:px-6 md:pb-12">
-        <Outlet />
+      <main
+        id="student-main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-7 pb-24 focus:outline-none sm:px-6 md:pb-12"
+      >
+        <div key={location.pathname} className="je-animate-page">
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile Fixed Bottom Navigation (v2.0 §2.1) */}

@@ -1,11 +1,12 @@
 /**
  * Refined SVG circular progress ring with tabular percentage readout.
+ * Uses CSS variables so track & stroke adapt smoothly to light and dark modes.
  */
 export function ProgressRing({
   percentage = 0,
   size = 96,
   strokeWidth = 9,
-  color = '#1E4D40',
+  color = 'var(--color-brand-pine)',
   label = '',
   sublabel = '',
 }) {
@@ -30,7 +31,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#EFECE6"
+          stroke="var(--color-surface-linen)"
           strokeWidth={strokeWidth}
         />
         <circle

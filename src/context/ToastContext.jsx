@@ -37,7 +37,7 @@ export function ToastProvider({ children }) {
       {children}
       {toast && (
         <div
-          className="fixed right-4 bottom-20 z-50 md:right-6 md:bottom-6"
+          className="je-animate-toast je-no-print fixed right-4 bottom-20 z-50 md:right-6 md:bottom-6"
           aria-live="polite"
           role="status"
         >

@@ -4,16 +4,16 @@ import { ROLES } from '@/utils/constants'
  * Canonical Joineazy interlocking bookmark-check monogram & wordmark (v2.0 §1.1).
  *
  * Variants:
- * - "light": dark pine mark + ink wordmark (light surfaces, Student shell)
- * - "dark": ivory mark + ivory wordmark (Archival Spruce sidebar, Admin login)
+ * - "light": pine mark + theme-aware ink wordmark (Student shell, light/dark card surfaces)
+ * - "dark": ivory mark + always-light ivory wordmark (always-dark Archival Spruce sidebar & Admin login)
  * - "rail-monogram": square monogram only (collapsed 64px Admin icon rail)
  */
 export function Logo({ variant = 'light', roleBadge = null, className = '' }) {
-  const isDark = variant === 'dark' || variant === 'rail-monogram'
+  const isDarkSurface = variant === 'dark' || variant === 'rail-monogram'
   const showWordmark = variant !== 'rail-monogram'
 
-  const containerFill = isDark ? '#FAF9F6' : '#1E4D40'
-  const strokeColor = isDark ? '#173B31' : '#FAF9F6'
+  const containerFill = isDarkSurface ? '#FAF9F6' : 'var(--color-brand-pine)'
+  const strokeColor = isDarkSurface ? '#173B31' : '#FAF9F6'
 
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
@@ -55,9 +55,10 @@ export function Logo({ variant = 'light', roleBadge = null, className = '' }) {
 
       {showWordmark && (
         <span
-          className={`je-heading-editorial text-xl leading-none ${
-            isDark ? 'text-canvas-ivory' : 'text-text-ink'
+          className={`text-xl leading-none font-semibold tracking-[-0.015em] ${
+            isDarkSurface ? 'text-[#FAF9F6]' : 'text-text-ink'
           }`}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Joineazy
         </span>

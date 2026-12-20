@@ -1,2 +1,3 @@
-// Faculty/Admin console components (Analytics charts, CRUD drawer, tracking table, delete modal) — Phase 3+.
-export {}
+export { AdminEmptyState } from './AdminEmptyState.jsx'
+export { AssignmentFormDrawer } from './AssignmentFormDrawer.jsx'
+export { DeleteAssignmentModal } from './DeleteAssignmentModal.jsx'

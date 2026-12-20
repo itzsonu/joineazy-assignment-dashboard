@@ -74,38 +74,58 @@ export async function authenticateMockUser({ email, password, role }) {
   return { ok: true, user: matchedUser }
 }
 
-export function loadStoredSession() {
+function readSessionFromStore(storage) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.AUTH_SESSION)
+    const raw = storage?.getItem(STORAGE_KEYS.AUTH_SESSION)
     if (!raw) return null
 
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed.userId !== 'string') {
-      window.localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+      storage.removeItem(STORAGE_KEYS.AUTH_SESSION)
       return null
     }
 
     const user = findUserById(parsed.userId)
     if (!user || user.role !== parsed.role) {
-      window.localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+      storage.removeItem(STORAGE_KEYS.AUTH_SESSION)
       return null
     }
 
     return user
   } catch {
-    window.localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+    storage?.removeItem(STORAGE_KEYS.AUTH_SESSION)
     return null
   }
 }
 
-export function saveStoredSession(user) {
+/**
+ * Loads the active session from sessionStorage (ephemeral tab login) first,
+ * falling back to localStorage ("Remember me" persistent login).
+ */
+export function loadStoredSession() {
+  return (
+    readSessionFromStore(window.sessionStorage) ??
+    readSessionFromStore(window.localStorage)
+  )
+}
+
+export function saveStoredSession(user, rememberMe = true) {
   try {
+    // Always clear both stores first so switching accounts or toggling
+    // "Remember me" never leaves a stale session behind in the other store.
+    window.localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+    window.sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+
     const payload = {
       userId: user.id,
       role: user.role,
+      rememberMe: Boolean(rememberMe),
       signedInAt: new Date().toISOString(),
     }
-    window.localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(payload))
+    const targetStorage = rememberMe
+      ? window.localStorage
+      : window.sessionStorage
+    targetStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(payload))
   } catch {
     // Ignore storage quota/privacy-mode errors gracefully.
   }
@@ -114,6 +134,7 @@ export function saveStoredSession(user) {
 export function clearStoredSession() {
   try {
     window.localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
+    window.sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)
   } catch {
     // Ignore storage errors gracefully.
   }

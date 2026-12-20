@@ -2,8 +2,9 @@ import { SEEDED_SUBMISSIONS } from '@/data/assignments'
 import { STORAGE_KEYS } from '@/utils/constants'
 
 /**
- * Loads persisted submissions merged cleanly over the canonical seeded map.
- * Seeded records remain untouched unless newly confirmed student submissions exist.
+ * Loads persisted submissions.
+ * Supports both Phase 5 full snapshot format ({ __full: true, records }) so
+ * deleted assignment records stay removed on refresh, and Phase 4 delta maps.
  */
 export function loadSubmissionsMap() {
   try {
@@ -18,6 +19,11 @@ export function loadSubmissionsMap() {
       return { ...SEEDED_SUBMISSIONS }
     }
 
+    if (parsed.__full === true && parsed.records && typeof parsed.records === 'object') {
+      return { ...parsed.records }
+    }
+
+    // Backward compatibility for earlier Phase 4 delta entries.
     return {
       ...SEEDED_SUBMISSIONS,
       ...parsed,
@@ -30,15 +36,10 @@ export function loadSubmissionsMap() {
 
 export function saveSubmissionsMap(submissionsMap) {
   try {
-    // Persist only delta submissions beyond the immutable seeded baseline,
-    // or full record entries so refreshes never lose any confirmed submission.
-    const delta = {}
-    for (const [key, value] of Object.entries(submissionsMap)) {
-      if (!SEEDED_SUBMISSIONS[key]) {
-        delta[key] = value
-      }
-    }
-    window.localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(delta))
+    window.localStorage.setItem(
+      STORAGE_KEYS.SUBMISSIONS,
+      JSON.stringify({ __full: true, records: submissionsMap }),
+    )
   } catch {
     // Ignore storage quota/privacy-mode errors gracefully.
   }

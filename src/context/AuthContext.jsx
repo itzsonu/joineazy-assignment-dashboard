@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
     setAuthError(null)
   }, [])
 
-  const login = useCallback(async ({ email, password, role }) => {
+  const login = useCallback(async ({ email, password, role, rememberMe = true }) => {
     setIsLoading(true)
     setAuthError(null)
 
@@ -42,9 +42,9 @@ export function AuthProvider({ children }) {
         return { ok: false, error: result.error, field: result.field }
       }
 
-      // Clear any previous session before storing the newly authenticated user.
+      // Clear both stores before writing to localStorage (remembered) or sessionStorage.
       clearStoredSession()
-      saveStoredSession(result.user)
+      saveStoredSession(result.user, rememberMe)
       setCurrentUser(result.user)
       return { ok: true, user: result.user }
     } finally {

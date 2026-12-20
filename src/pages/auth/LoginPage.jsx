@@ -8,7 +8,7 @@ import {
   Lock,
   ShieldCheck,
 } from 'lucide-react'
-import { Avatar, Logo } from '@/components/common'
+import { Avatar, Logo, ThemeToggle } from '@/components/common'
 import { useAuth } from '@/hooks/useAuth'
 import { getUsersByRole } from '@/services/authService'
 import { ROLES, getHomeRouteForRole } from '@/utils/constants'
@@ -24,65 +24,65 @@ function StudentEditorialIllustration() {
       {/* Subtle botanical arcs */}
       <path
         d="M36 96C26 78 30 56 46 44"
-        stroke="#C8643C"
+        stroke="var(--color-accent-terracotta)"
         strokeWidth="1.5"
         strokeLinecap="round"
         opacity="0.7"
       />
       <path
         d="M32 76C23 70 21 61 24 54C31 56 35 64 32 76Z"
-        stroke="#C8643C"
+        stroke="var(--color-accent-terracotta)"
         strokeWidth="1.4"
-        fill="#FBEFE9"
+        fill="var(--color-accent-terracotta-soft)"
       />
       <path
         d="M224 94C234 76 230 54 214 42"
-        stroke="#1E4D40"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.5"
         strokeLinecap="round"
         opacity="0.6"
       />
       <path
         d="M227 72C236 66 239 58 236 51C229 53 224 61 227 72Z"
-        stroke="#1E4D40"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.4"
-        fill="#DCECE5"
+        fill="var(--color-brand-sage-border)"
       />
       {/* Flowing terracotta bookmark ribbon */}
       <path
         d="M114 44C98 30 68 38 64 58C60 76 80 86 98 76"
-        stroke="#C8643C"
+        stroke="var(--color-accent-terracotta)"
         strokeWidth="2"
         strokeLinecap="round"
-        fill="#FBEFE9"
+        fill="var(--color-accent-terracotta-soft)"
         fillOpacity="0.65"
       />
       {/* Open scholarly notebook */}
       <path
         d="M68 96L128 112V54L74 42C70.7 41.2 68 43.8 68 47.2V96Z"
-        fill="#FFFFFF"
-        stroke="#1E4D40"
+        fill="var(--color-surface-white)"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.9"
         strokeLinejoin="round"
       />
       <path
         d="M192 96L132 112V54L186 42C189.3 41.2 192 43.8 192 47.2V96Z"
-        fill="#FFFFFF"
-        stroke="#1E4D40"
+        fill="var(--color-surface-white)"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.9"
         strokeLinejoin="round"
       />
       {/* Notebook text lines */}
       <path
         d="M84 62L114 69M84 74L114 81M84 86L108 92"
-        stroke="#1E4D40"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.4"
         strokeLinecap="round"
         opacity="0.45"
       />
       <path
         d="M176 62L146 69M176 74L146 81M176 86L152 92"
-        stroke="#1E4D40"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.4"
         strokeLinecap="round"
         opacity="0.45"
@@ -90,16 +90,16 @@ function StudentEditorialIllustration() {
       {/* Center ribbon bookmark */}
       <path
         d="M128 52V122L133 116L138 122V52"
-        fill="#C8643C"
+        fill="var(--color-accent-terracotta)"
         fillOpacity="0.16"
-        stroke="#C8643C"
+        stroke="var(--color-accent-terracotta)"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
       {/* Soft ground line */}
       <path
         d="M52 126H208"
-        stroke="#1E4D40"
+        stroke="var(--color-brand-pine)"
         strokeWidth="1.4"
         strokeLinecap="round"
         opacity="0.2"
@@ -179,7 +179,12 @@ export function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    await completeLogin({ email, password, role: selectedRole })
+    await completeLogin({
+      email,
+      password,
+      role: selectedRole,
+      rememberMe,
+    })
   }
 
   async function handleMockSso() {
@@ -191,6 +196,7 @@ export function LoginPage() {
       email: primaryAdmin.email,
       password: 'university-sso-mock',
       role: ROLES.ADMIN,
+      rememberMe,
     })
   }
 
@@ -199,16 +205,20 @@ export function LoginPage() {
   const formHasError = authError?.field === 'form'
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas-ivory px-4 py-8 sm:px-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-canvas-ivory px-4 py-8 sm:px-6">
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle variant="light" />
+      </div>
+
       <div
-        className="grid w-full max-w-[920px] overflow-hidden rounded-[16px] border border-border-sand bg-surface-white md:grid-cols-2"
+        className="je-animate-modal grid w-full max-w-[920px] overflow-hidden rounded-[16px] border border-border-sand bg-surface-white md:grid-cols-2"
         style={{ boxShadow: 'var(--shadow-overlay)' }}
       >
         {/* Left Editorial Brand Panel */}
         <section
           className={`relative flex flex-col justify-between p-8 sm:p-10 ${
             isAdminPortal
-              ? 'bg-brand-spruce text-canvas-ivory'
+              ? 'bg-brand-spruce text-[#FAF9F6]'
               : 'bg-brand-sage-soft text-text-ink'
           }`}
         >
@@ -224,10 +234,10 @@ export function LoginPage() {
                 <span className="inline-flex rounded-[6px] bg-accent-terracotta px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-white uppercase">
                   Faculty Console
                 </span>
-                <h1 className="je-heading-editorial mt-4 text-3xl leading-[1.15] text-canvas-ivory sm:text-[34px]">
+                <h1 className="je-heading-editorial mt-4 text-3xl leading-[1.15] text-[#FAF9F6] sm:text-[34px]">
                   Guide cohorts with clarity.
                 </h1>
-                <p className="mt-3 max-w-xs text-sm leading-relaxed text-canvas-ivory/75">
+                <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#FAF9F6]/80">
                   Create coursework, attach Google Drive materials, and monitor every
                   student&apos;s progress from one scholarly workspace.
                 </p>
@@ -250,7 +260,7 @@ export function LoginPage() {
 
           <div className="relative z-10">
             {isAdminPortal ? (
-              <p className="inline-flex items-center gap-1.5 text-xs text-canvas-ivory/70">
+              <p className="inline-flex items-center gap-1.5 text-xs text-[#FAF9F6]/75">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Protected Instructor Access · Mock Environment
               </p>
@@ -522,9 +532,10 @@ export function LoginPage() {
           </div>
 
           <p className="mt-5 border-t border-border-sand pt-3 text-center text-[11px] text-text-ash">
-            {isAdminPortal
-              ? 'Mock Instructor Access · Session persisted in localStorage'
-              : 'Mock Student Access · Session persisted in localStorage'}
+            {isAdminPortal ? 'Mock Instructor Access' : 'Mock Student Access'} ·{' '}
+            {rememberMe
+              ? 'Session saved in localStorage'
+              : 'Session saved for this tab (sessionStorage)'}
           </p>
         </section>
       </div>

@@ -1,9 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute, PublicOnlyRoute } from '@/components/common'
-import { AssignmentProvider, AuthProvider, ToastProvider } from '@/context'
+import {
+  AssignmentProvider,
+  AuthProvider,
+  ThemeProvider,
+  ToastProvider,
+} from '@/context'
 import { useAuth } from '@/hooks/useAuth'
-import { StudentLayout } from '@/layouts'
-import { AdminPlaceholderPage } from '@/pages/admin'
+import { AdminLayout, StudentLayout } from '@/layouts'
+import {
+  AdminAssignmentMonitoringPage,
+  AdminAssignmentsPage,
+  AdminDashboardPage,
+  AdminStudentsPage,
+} from '@/pages/admin'
 import { LoginPage } from '@/pages/auth'
 import {
   StudentArchivePage,
@@ -56,13 +66,24 @@ function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Protected Admin (Faculty) Routes — Phase 5 placeholder */}
+      {/* Protected Admin (Faculty) Console */}
       <Route element={<ProtectedRoute allowedRole={ROLES.ADMIN} />}>
-        <Route path={ROUTES.ADMIN_HOME} element={<AdminPlaceholderPage />} />
-        <Route
-          path="/admin/*"
-          element={<Navigate to={ROUTES.ADMIN_HOME} replace />}
-        />
+        <Route element={<AdminLayout />}>
+          <Route path={ROUTES.ADMIN_HOME} element={<AdminDashboardPage />} />
+          <Route
+            path={ROUTES.ADMIN_ASSIGNMENTS}
+            element={<AdminAssignmentsPage />}
+          />
+          <Route
+            path={ROUTES.ADMIN_MONITORING}
+            element={<AdminAssignmentMonitoringPage />}
+          />
+          <Route path={ROUTES.ADMIN_STUDENTS} element={<AdminStudentsPage />} />
+          <Route
+            path="/admin/*"
+            element={<Navigate to={ROUTES.ADMIN_HOME} replace />}
+          />
+        </Route>
       </Route>
 
       {/* Fallback Route */}
@@ -74,13 +95,15 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AssignmentProvider>
-          <ToastProvider>
-            <AppRoutes />
-          </ToastProvider>
-        </AssignmentProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AssignmentProvider>
+            <ToastProvider>
+              <AppRoutes />
+            </ToastProvider>
+          </AssignmentProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

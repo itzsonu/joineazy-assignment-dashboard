@@ -14,11 +14,21 @@ export const ROUTES = Object.freeze({
   STUDENT_ARCHIVE: '/student/archive',
   STUDENT_DETAIL: '/student/assignments/:assignmentId',
   ADMIN_HOME: '/admin/dashboard',
+  ADMIN_ASSIGNMENTS: '/admin/assignments',
+  ADMIN_MONITORING: '/admin/assignments/:assignmentId',
+  ADMIN_STUDENTS: '/admin/students',
 })
 
 export const STORAGE_KEYS = Object.freeze({
   AUTH_SESSION: 'joineazy_auth_session_v1',
+  ASSIGNMENTS: 'joineazy_assignments_v1',
   SUBMISSIONS: 'joineazy_submissions_v1',
+  THEME: 'joineazy_theme_v1',
+})
+
+export const THEMES = Object.freeze({
+  LIGHT: 'light',
+  DARK: 'dark',
 })
 
 export const ASSIGNMENT_STATUS = Object.freeze({
@@ -51,4 +61,8 @@ export function getHomeRouteForRole(role) {
 
 export function getStudentDetailRoute(assignmentId) {
   return `/student/assignments/${assignmentId}`
+}
+
+export function getAdminMonitoringRoute(assignmentId) {
+  return `/admin/assignments/${assignmentId}`
 }
