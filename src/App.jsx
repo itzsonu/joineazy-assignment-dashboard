@@ -3,6 +3,7 @@ import { ProtectedRoute, PublicOnlyRoute } from '@/components/common'
 import {
   AssignmentProvider,
   AuthProvider,
+  NotificationProvider,
   ThemeProvider,
   ToastProvider,
 } from '@/context'
@@ -98,9 +99,11 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <AssignmentProvider>
-            <ToastProvider>
-              <AppRoutes />
-            </ToastProvider>
+            <NotificationProvider>
+              <ToastProvider>
+                <AppRoutes />
+              </ToastProvider>
+            </NotificationProvider>
           </AssignmentProvider>
         </AuthProvider>
       </ThemeProvider>

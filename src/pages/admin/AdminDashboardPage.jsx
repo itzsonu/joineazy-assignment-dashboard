@@ -6,7 +6,7 @@ import {
   AssignmentFormDrawer,
 } from '@/components/admin'
 import { Avatar, StatusBadge } from '@/components/common'
-import { useAssignments, useAuth, useToast } from '@/hooks'
+import { useAssignments, useAuth, useNotifications, useToast } from '@/hooks'
 import { computeAdminDashboardStats } from '@/utils/adminUtils'
 import {
   ASSIGNMENT_STATUS,
@@ -96,6 +96,7 @@ export function AdminDashboardPage() {
     getAssignmentsForAdmin,
     createAssignment,
   } = useAssignments()
+  const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -131,6 +132,17 @@ export function AdminDashboardPage() {
   }
 
   function handleRemind(item) {
+    sendNotifications({
+      recipientId: item.studentId,
+      senderId: currentUser?.id,
+      senderName: currentUser?.name,
+      assignmentId: item.assignmentId,
+      courseCode: item.courseCode,
+      title: 'Overdue Assignment Reminder',
+      message: `${item.assignmentTitle} is ${item.daysOverdue} ${
+        item.daysOverdue === 1 ? 'day' : 'days'
+      } overdue. Please review and confirm your submission.`,
+    })
     showToast({
       variant: 'success',
       message: `Reminder sent to ${item.studentName} for ${item.courseCode}`,

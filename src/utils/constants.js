@@ -23,6 +23,7 @@ export const STORAGE_KEYS = Object.freeze({
   AUTH_SESSION: 'joineazy_auth_session_v1',
   ASSIGNMENTS: 'joineazy_assignments_v1',
   SUBMISSIONS: 'joineazy_submissions_v1',
+  NOTIFICATIONS: 'joineazy_notifications_v1',
   THEME: 'joineazy_theme_v1',
 })
 

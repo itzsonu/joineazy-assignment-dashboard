@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { BellRing, Search, X } from 'lucide-react'
 import { AdminEmptyState } from '@/components/admin'
 import { Avatar } from '@/components/common'
-import { useAssignments, useAuth, useToast } from '@/hooks'
+import { useAssignments, useAuth, useNotifications, useToast } from '@/hooks'
 import { computeStudentRosterStats } from '@/utils/adminUtils'
 
 /**
@@ -13,6 +13,7 @@ import { computeStudentRosterStats } from '@/utils/adminUtils'
 export function AdminStudentsPage() {
   const { currentUser } = useAuth()
   const { students, submissionsByKey, getAssignmentsForAdmin } = useAssignments()
+  const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')
@@ -227,12 +228,30 @@ export function AdminStudentsPage() {
                       {row.overdue > 0 || row.pending > 0 ? (
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const detail =
+                              row.overdue > 0
+                                ? `You have ${row.overdue} overdue ${
+                                    row.overdue === 1 ? 'assignment' : 'assignments'
+                                  } assigned by ${currentUser?.name}.`
+                                : `You have ${row.pending} pending ${
+                                    row.pending === 1 ? 'assignment' : 'assignments'
+                                  } assigned by ${currentUser?.name}.`
+                            sendNotifications({
+                              recipientId: row.student.id,
+                              senderId: currentUser?.id,
+                              senderName: currentUser?.name,
+                              title:
+                                row.overdue > 0
+                                  ? 'Overdue Coursework Reminder'
+                                  : 'Coursework Reminder',
+                              message: detail,
+                            })
                             showToast({
                               variant: 'success',
                               message: `Reminder sent to ${row.student.name}`,
                             })
-                          }
+                          }}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-border-sand bg-surface-white px-3 py-1 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
                         >
                           <BellRing className="h-3.5 w-3.5" aria-hidden="true" />

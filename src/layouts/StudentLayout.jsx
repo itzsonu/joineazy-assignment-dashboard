@@ -8,6 +8,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { Avatar, Logo, ModalShell, ThemeToggle } from '@/components/common'
+import { StudentNotificationBell } from '@/components/student'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES, ROUTES, STUDENT_NAV_ITEMS } from '@/utils/constants'
 
@@ -70,6 +71,7 @@ export function StudentLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <StudentNotificationBell />
             <ThemeToggle variant="light" />
 
             <button

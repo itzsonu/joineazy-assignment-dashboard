@@ -87,6 +87,11 @@ const subSvcLoaded = await loadModuleWithAliases('src/services/submissionService
 })
 const subSvc = subSvcLoaded.mod
 
+const notifSvcLoaded = await loadModuleWithAliases('src/services/notificationService.js', {
+  '@/utils/constants': constantsUrl,
+})
+const notifSvc = notifSvcLoaded.mod
+
 const REF_NOW = new Date('2026-12-20T13:30:00+05:30').getTime()
 
 beforeEach(() => {
@@ -371,5 +376,35 @@ describe('Security, Validation, Theme, Accessibility & Deployment Checks', () =>
     assert.ok(contrastRatio('#95a29b', '#111614') >= 4.5, 'Dark ash on canvas')
     assert.ok(contrastRatio('#95a29b', '#18211e') >= 4.5, 'Dark ash on card')
     assert.ok(contrastRatio('#f2f0eb', '#18211e') >= 7.0, 'Dark primary text AAA')
+  })
+
+  it('persists student-targeted notifications in localStorage and recovers from corruption', () => {
+    assert.equal(STORAGE_KEYS.NOTIFICATIONS, 'joineazy_notifications_v1')
+    assert.deepEqual(notifSvc.loadNotifications(), [])
+
+    const saved = [
+      {
+        id: 'notif-1',
+        recipientId: 'ST-2026-03',
+        senderId: 'AD-01',
+        senderName: 'Dr. Ananya Rao',
+        assignmentId: 'CS-405',
+        courseCode: 'CS-405',
+        title: 'Overdue Assignment Reminder',
+        message: 'CS-405 is overdue.',
+        createdAt: '2026-12-20T14:10:00+05:30',
+        read: false,
+      },
+    ]
+    notifSvc.saveNotifications(saved)
+
+    const loaded = notifSvc.loadNotifications()
+    assert.equal(loaded.length, 1)
+    assert.equal(loaded.filter((n) => n.recipientId === 'ST-2026-03').length, 1)
+    assert.equal(loaded.filter((n) => n.recipientId === 'ST-2026-01').length, 0)
+
+    window.localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, '{broken-json')
+    assert.deepEqual(notifSvc.loadNotifications(), [])
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS), null)
   })
 })

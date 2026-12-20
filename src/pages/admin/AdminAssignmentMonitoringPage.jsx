@@ -20,7 +20,7 @@ import {
   StatusBadge,
 } from '@/components/common'
 import { SubmissionReceiptModal } from '@/components/student'
-import { useAssignments, useAuth, useToast } from '@/hooks'
+import { useAssignments, useAuth, useNotifications, useToast } from '@/hooks'
 import {
   buildAssignmentTrackingRows,
   exportTrackingCsv,
@@ -38,6 +38,7 @@ export function AdminAssignmentMonitoringPage() {
     getAssignmentByIdForAdmin,
     updateAssignment,
   } = useAssignments()
+  const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')
@@ -123,6 +124,20 @@ export function AdminAssignmentMonitoringPage() {
   }
 
   function handleRemind(row) {
+    sendNotifications({
+      recipientId: row.studentId,
+      senderId: currentUser?.id,
+      senderName: currentUser?.name,
+      assignmentId: assignment.id,
+      courseCode: assignment.courseCode,
+      title:
+        row.status === ASSIGNMENT_STATUS.OVERDUE
+          ? 'Overdue Assignment Reminder'
+          : 'Assignment Reminder',
+      message: `Reminder for ${assignment.title} (due ${formatDueDate(
+        assignment.dueDate,
+      )}). Please confirm submission once ready.`,
+    })
     showToast({
       variant: 'success',
       message: `Reminder sent to ${row.studentName}`,
@@ -130,7 +145,24 @@ export function AdminAssignmentMonitoringPage() {
   }
 
   function handleRemindAllOverdue() {
-    const count = assignment.overdueCount
+    const overdueRows = allRows.filter(
+      (row) => row.status === ASSIGNMENT_STATUS.OVERDUE,
+    )
+    if (overdueRows.length === 0) return
+
+    sendNotifications(
+      overdueRows.map((row) => ({
+        recipientId: row.studentId,
+        senderId: currentUser?.id,
+        senderName: currentUser?.name,
+        assignmentId: assignment.id,
+        courseCode: assignment.courseCode,
+        title: 'Overdue Assignment Reminder',
+        message: `${assignment.title} is overdue. Please review and confirm your submission.`,
+      })),
+    )
+
+    const count = overdueRows.length
     showToast({
       variant: 'success',
       message: `Reminder sent to ${count} overdue ${
@@ -255,12 +287,30 @@ export function AdminAssignmentMonitoringPage() {
           action={
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const pendingRows = allRows.filter(
+                  (row) => row.status !== ASSIGNMENT_STATUS.SUBMITTED,
+                )
+                sendNotifications(
+                  pendingRows.map((row) => ({
+                    recipientId: row.studentId,
+                    senderId: currentUser?.id,
+                    senderName: currentUser?.name,
+                    assignmentId: assignment.id,
+                    courseCode: assignment.courseCode,
+                    title: 'Assignment Reminder',
+                    message: `Reminder for ${assignment.title} (due ${formatDueDate(
+                      assignment.dueDate,
+                    )}). Please confirm your submission.`,
+                  })),
+                )
                 showToast({
                   variant: 'success',
-                  message: `Reminder queued for ${assignment.assignedCount} assigned students`,
+                  message: `Reminder sent to ${pendingRows.length} assigned ${
+                    pendingRows.length === 1 ? 'student' : 'students'
+                  }`,
                 })
-              }
+              }}
               className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink hover:bg-canvas-ivory"
             >
               <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
