@@ -10,11 +10,11 @@
  */
 
 const ALL_FIVE_STUDENT_IDS = Object.freeze([
-  'ST-2026-01', // Aarav Sharma
-  'ST-2026-02', // Maya Patel
-  'ST-2026-03', // Liam O'Connor
-  'ST-2026-04', // Sofia Martinez
-  'ST-2026-05', // Noah Kim
+  'ST-2026-01',
+  'ST-2026-02',
+  'ST-2026-03',
+  'ST-2026-04',
+  'ST-2026-05',
 ])
 
 export const SEEDED_ASSIGNMENTS = Object.freeze([
@@ -35,8 +35,8 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     driveLinks: [
       {
         label: 'OpenAPI_Review_Rubric.pdf',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/document/d/1RnnUXG72uv4-no0X4-_E9g2PXVczcFRnr-4VLPgkzC4/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
     ],
   },
@@ -57,13 +57,13 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     driveLinks: [
       {
         label: 'BTree_Benchmark_Guide.pdf',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/document/d/12nPaw4oMdXNumW4eTwsHxmRnNrTtW80TRr5IJm4-X8A/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
       {
         label: 'Workload_Trace.csv',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/spreadsheets/d/1rO4V6G9q45ZXq7ICx0Kbgs7ThDUsVws3N1dH2jvDJSk/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
     ],
   },
@@ -84,13 +84,13 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     driveLinks: [
       {
         label: 'Raft_Lab_Spec_v2.pdf',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/document/d/1qZ-l1CuOHB3KdZtcW-5yaoy9sEskGAmcSbWw9iOe93M/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
       {
         label: 'Starter_Benchmarks.xlsx',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/spreadsheets/d/1GMBkVRp2m4E1osjRSaGv0yBJRsgbsbALeooJ5Okf1LU/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
     ],
   },
@@ -111,8 +111,8 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     driveLinks: [
       {
         label: 'Architecture_Template.docx',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/document/d/1-3gXr2AusILLWd197u22-oNk9pfWXTytwJmaXpeamRg/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
     ],
   },
@@ -129,12 +129,16 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-01',
     dueDate: '2027-01-05T23:59:00+05:30',
-    assignedStudentIds: Object.freeze(['ST-2026-01', 'ST-2026-02', 'ST-2026-05']),
+    assignedStudentIds: Object.freeze([
+      'ST-2026-01',
+      'ST-2026-02',
+      'ST-2026-05',
+    ]),
     driveLinks: [
       {
         label: 'GNN_Paper.pdf',
-        url: null, // Replace with a genuine https://drive.google.com/... share link when available.
-        isDemoPlaceholder: true,
+        url: 'https://docs.google.com/document/d/1XWbImCEQogOfHjIyQsz0giTvF7US89bVAdZScggpUKg/edit?usp=sharing',
+        isDemoPlaceholder: false,
       },
     ],
   },
