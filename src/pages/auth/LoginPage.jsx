@@ -322,7 +322,7 @@ export function LoginPage() {
               <p className="text-[11px] font-semibold tracking-[0.04em] text-text-ash uppercase">
                 Seeded {isAdminPortal ? 'Faculty' : 'Student'} Accounts ({roleUsers.length})
               </p>
-              <div className="mt-2 flex max-h-40 w-full min-w-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto pr-1">
+              <div className="mt-2 flex max-h-56 w-full min-w-0 flex-col gap-2 overflow-x-hidden overflow-y-auto pr-1 sm:max-h-60">
                 {roleUsers.map((account) => {
                   const isSelected =
                     email.trim().toLowerCase() === account.email.toLowerCase()
@@ -332,7 +332,7 @@ export function LoginPage() {
                       type="button"
                       disabled={isLoading}
                       onClick={() => handleAccountPick(account)}
-                      className={`flex w-full max-w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-[8px] border px-2.5 py-2 text-left transition-colors ${
+                      className={`flex min-h-[54px] w-full max-w-full min-w-0 shrink-0 items-center gap-3 overflow-hidden rounded-[8px] border px-3 py-2.5 text-left transition-colors ${
                         isSelected
                           ? isAdminPortal
                             ? 'border-accent-terracotta bg-accent-terracotta-soft'
@@ -341,18 +341,18 @@ export function LoginPage() {
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <Avatar user={account} size="sm" />
-                      <div className="min-w-0 flex-1 overflow-hidden">
-                        <p className="truncate text-xs font-semibold text-text-ink">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
+                        <p className="truncate text-[13px] leading-snug font-semibold text-text-ink">
                           {account.name}
                         </p>
                         <p
                           title={account.email}
-                          className="je-code block truncate text-[10px] text-text-ash"
+                          className="je-code block truncate text-[11px] leading-snug text-text-ash"
                         >
                           {account.email}
                         </p>
                       </div>
-                      <span className="je-code shrink-0 whitespace-nowrap text-[10px] text-text-umber">
+                      <span className="je-code shrink-0 self-center text-[10px] leading-none whitespace-nowrap text-text-umber sm:text-[11px]">
                         {account.id}
                       </span>
                     </button>
