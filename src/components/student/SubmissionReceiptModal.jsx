@@ -24,6 +24,25 @@ export function SubmissionReceiptModal({
       subtitle="Immutable confirmation record stored in Joineazy."
       maxWidthClass="max-w-[520px]"
       panelClassName="je-print-receipt"
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Print Receipt
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
+          >
+            Close
+          </button>
+        </div>
+      }
       headerSlot={
         <div className="mb-2.5 flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-full border border-status-submitted-border bg-status-submitted-bg">
@@ -91,24 +110,6 @@ export function SubmissionReceiptModal({
               <span className="text-text-ash italic">No note included.</span>
             )}
           </p>
-        </div>
-
-        <div className="je-no-print flex items-center justify-end gap-2.5 border-t border-border-sand pt-4">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Print Receipt
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
-          >
-            Close
-          </button>
         </div>
       </div>
     </ModalShell>

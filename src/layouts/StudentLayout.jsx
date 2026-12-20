@@ -147,6 +147,16 @@ export function StudentLayout() {
         title="Student Account"
         subtitle="Manage your active Joineazy session."
         maxWidthClass="max-w-[400px]"
+        footer={
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-brand-pine px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            Log out &amp; Switch Account
+          </button>
+        }
       >
         <div className="space-y-4">
           <div className="flex items-center gap-3 rounded-[10px] border border-border-sand bg-canvas-ivory p-3.5">
@@ -175,15 +185,6 @@ export function StudentLayout() {
               </dd>
             </div>
           </dl>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-brand-pine px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Log out &amp; Switch Account
-          </button>
         </div>
       </ModalShell>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertCircle, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { Avatar } from '@/components/common'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -85,7 +86,7 @@ export function AssignmentFormDrawer({
     }
   }, [isOpen])
 
-  if (!isOpen) return null
+  if (!isOpen || typeof document === 'undefined') return null
 
   const isEdit = mode === 'edit'
   const allSelected =
@@ -199,7 +200,7 @@ export function AssignmentFormDrawer({
     onClose()
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-end md:items-stretch"
       role="dialog"
@@ -217,7 +218,7 @@ export function AssignmentFormDrawer({
       <div
         ref={trapRef}
         tabIndex={-1}
-        className="je-animate-drawer relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[20px] border-t border-border-sand bg-surface-white md:h-full md:max-h-full md:max-w-[460px] md:rounded-t-none md:border-t-0 md:border-l"
+        className="je-animate-drawer relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full min-w-0 flex-col overflow-hidden rounded-t-[20px] border-t border-border-sand bg-surface-white md:h-[100dvh] md:max-h-[100dvh] md:max-w-[460px] md:rounded-t-none md:border-t-0 md:border-l"
         style={{ boxShadow: 'var(--shadow-drawer)' }}
       >
         {/* Mobile grab handle */}
@@ -255,7 +256,7 @@ export function AssignmentFormDrawer({
           id="assignment-form"
           onSubmit={handleSubmit}
           noValidate
-          className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
+          className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
         >
           {errors.form && (
             <div
@@ -559,7 +560,7 @@ export function AssignmentFormDrawer({
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-border-sand bg-surface-white px-6 py-4">
+        <div className="relative z-[1] flex shrink-0 items-center justify-end gap-2.5 border-t border-border-sand bg-surface-white px-6 py-4">
           <button
             type="button"
             disabled={isSaving}
@@ -587,6 +588,7 @@ export function AssignmentFormDrawer({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

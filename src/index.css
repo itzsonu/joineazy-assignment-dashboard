@@ -304,7 +304,7 @@
   }
 
   .je-animate-page {
-    animation: je-page-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: je-page-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
 
   .je-animate-modal {

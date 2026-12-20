@@ -131,6 +131,80 @@ export function SubmissionFlowModal({
         ? 'Please double-check before locking your submission record.'
         : `${assignment?.instructorName ?? 'Your instructor'} has been notified of your completion.`
 
+  const modalFooter =
+    step === 'step1' ? (
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={handleCloseAndReset}
+          className="rounded-[8px] px-3.5 py-2 text-xs font-semibold text-text-umber transition-colors hover:bg-canvas-ivory hover:text-text-ink"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={!canContinueStep1}
+          onClick={() => setStep('step2')}
+          className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover disabled:cursor-not-allowed disabled:bg-brand-pine-muted"
+        >
+          Yes, I have submitted
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    ) : step === 'step2' ? (
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setStep('step1')}
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory disabled:opacity-50"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back
+        </button>
+
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={handleFinalConfirm}
+          className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover disabled:cursor-not-allowed disabled:opacity-80"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              Confirming...
+            </>
+          ) : (
+            'Confirm Final Submission'
+          )}
+        </button>
+      </div>
+    ) : confirmedReceipt ? (
+      <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            handleCloseAndReset()
+            onViewReceipt?.()
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+        >
+          <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+          View Receipt
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            handleCloseAndReset()
+            onReturnDashboard?.()
+          }}
+          className="rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
+        >
+          Return to Dashboard
+        </button>
+      </div>
+    ) : null
+
   return (
     <ModalShell
       isOpen={isOpen}
@@ -139,6 +213,7 @@ export function SubmissionFlowModal({
       subtitle={modalSubtitle}
       disableDismiss={isSubmitting}
       headerSlot={stepperHeader}
+      footer={modalFooter}
       maxWidthClass="max-w-[500px]"
     >
       {step === 'step1' && (
@@ -206,25 +281,6 @@ export function SubmissionFlowModal({
               Check both boxes above to continue.
             </p>
           )}
-
-          <div className="flex items-center justify-end gap-2.5 border-t border-border-sand pt-4">
-            <button
-              type="button"
-              onClick={handleCloseAndReset}
-              className="rounded-[8px] px-3.5 py-2 text-xs font-semibold text-text-umber transition-colors hover:bg-canvas-ivory hover:text-text-ink"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!canContinueStep1}
-              onClick={() => setStep('step2')}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover disabled:cursor-not-allowed disabled:bg-brand-pine-muted"
-            >
-              Yes, I have submitted
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
         </div>
       )}
 
@@ -286,34 +342,6 @@ export function SubmissionFlowModal({
               {submitError}
             </div>
           )}
-
-          <div className="flex items-center justify-between gap-2.5 border-t border-border-sand pt-4">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => setStep('step1')}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory disabled:opacity-50"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back
-            </button>
-
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleFinalConfirm}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover disabled:cursor-not-allowed disabled:opacity-80"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Confirming...
-                </>
-              ) : (
-                'Confirm Final Submission'
-              )}
-            </button>
-          </div>
         </div>
       )}
 
@@ -342,30 +370,6 @@ export function SubmissionFlowModal({
             <p className="font-tabular mt-2 text-xs text-text-umber">
               Submitted {formatTimestamp(confirmedReceipt.submittedAt)}
             </p>
-          </div>
-
-          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                handleCloseAndReset()
-                onViewReceipt?.()
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-4 py-2 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
-            >
-              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
-              View Receipt
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                handleCloseAndReset()
-                onReturnDashboard?.()
-              }}
-              className="rounded-[8px] bg-brand-pine px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
-            >
-              Return to Dashboard
-            </button>
           </div>
         </div>
       )}
