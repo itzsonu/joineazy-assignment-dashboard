@@ -16,6 +16,7 @@ import {
   useToast,
 } from '@/hooks'
 import { computeAdminDashboardStats } from '@/utils/adminUtils'
+import { buildAssignmentCreatedNotifications } from '@/utils/notificationUtils'
 import {
   ASSIGNMENT_STATUS,
   ASSIGNMENT_TARGETS,
@@ -154,6 +155,13 @@ export function AdminDashboardPage() {
       payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
     })
     if (result.ok) {
+      const notifEntries = buildAssignmentCreatedNotifications({
+        assignment: result.assignment,
+        sender: currentUser,
+        courses,
+      })
+      if (notifEntries.length > 0) sendNotifications(notifEntries)
+
       const count = result.assignment.assignedStudentIds.length
       const audience =
         result.assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
@@ -187,6 +195,7 @@ export function AdminDashboardPage() {
       senderId: currentUser?.id,
       senderName: currentUser?.name,
       assignmentId: item.assignmentId,
+      assignmentTitle: item.assignmentTitle,
       courseCode: item.courseCode,
       title: 'Overdue Assignment Reminder',
       message: `${item.assignmentTitle} is ${item.daysOverdue} ${

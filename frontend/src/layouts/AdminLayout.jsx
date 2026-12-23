@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   FileText,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,7 +16,8 @@ import { ADMIN_NAV_ITEMS, ROLES, ROUTES } from '@/utils/constants'
 const NAV_ICON_MAP = {
   '/admin/dashboard': LayoutDashboard,
   '/admin/assignments': FileText,
-  '/admin/students': Users,
+  '/admin/groups': Users,
+  '/admin/students': GraduationCap,
 }
 
 /**

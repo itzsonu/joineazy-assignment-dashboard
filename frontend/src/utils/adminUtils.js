@@ -285,6 +285,113 @@ export function buildProfessorAssignmentMonitoring(
 }
 
 /**
+ * Builds a read-only overview of all groups, members, ungrouped students, and
+ * associated Group assignment acknowledgement statuses for one Professor-owned course.
+ */
+export function buildCourseGroupsOverview({
+  course,
+  groups = [],
+  assignments = [],
+  submissionsByKey = {},
+  usersById = {},
+  nowMs = Date.now(),
+} = {}) {
+  if (!course) {
+    return {
+      courseGroups: [],
+      groupAssignments: [],
+      ungroupedStudents: [],
+      totalGroups: 0,
+    }
+  }
+
+  const enrolledIds = Array.isArray(course.enrolledStudentIds)
+    ? [...new Set(course.enrolledStudentIds)]
+    : []
+
+  const groupAssignments = (Array.isArray(assignments) ? assignments : [])
+    .filter(
+      (assignment) =>
+        assignment &&
+        assignment.submissionType === 'group' &&
+        (assignment.courseId === course.id ||
+          (!assignment.courseId && assignment.courseCode === course.code)),
+    )
+    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+
+  const rawCourseGroups = (Array.isArray(groups) ? groups : []).filter(
+    (group) => group && group.courseId === course.id,
+  )
+
+  const groupedStudentIds = new Set()
+  const courseGroups = rawCourseGroups.map((group) => {
+    const memberIds = Array.isArray(group.memberIds) ? group.memberIds : []
+    for (const id of memberIds) groupedStudentIds.add(id)
+
+    const leader = usersById?.[group.leaderId] ?? null
+    const members = memberIds.map((id) => ({
+      id,
+      user: usersById?.[id] ?? null,
+      name: usersById?.[id]?.name ?? id,
+      isLeader: id === group.leaderId,
+    }))
+
+    const assignmentStatuses = groupAssignments.map((assignment) => {
+      const submission =
+        submissionsByKey[makeGroupSubmissionKey(assignment.id, group.id)] ?? null
+      const isSubmitted = Boolean(submission && submission.submittedAt)
+      const isOverdue = !isSubmitted && isDeadlinePast(assignment.dueDate, nowMs)
+      const status = isSubmitted
+        ? ASSIGNMENT_STATUS.SUBMITTED
+        : isOverdue
+          ? ASSIGNMENT_STATUS.OVERDUE
+          : ASSIGNMENT_STATUS.PENDING
+      const acknowledgedByName = submission?.submittedBy
+        ? usersById?.[submission.submittedBy]?.name ?? submission.submittedBy
+        : null
+
+      return {
+        assignmentId: assignment.id,
+        courseCode: assignment.courseCode,
+        title: assignment.title,
+        dueDate: assignment.dueDate,
+        status,
+        submission,
+        isLate: Boolean(submission?.isLate),
+        acknowledgedByName,
+      }
+    })
+
+    return {
+      id: group.id,
+      courseId: group.courseId,
+      name: group.name,
+      leaderId: group.leaderId,
+      leader,
+      leaderName: leader?.name ?? group.leaderId,
+      memberIds,
+      members,
+      assignmentStatuses,
+    }
+  })
+
+  const ungroupedStudents = enrolledIds
+    .filter((id) => !groupedStudentIds.has(id))
+    .map((id) => ({
+      id,
+      user: usersById?.[id] ?? null,
+      name: usersById?.[id]?.name ?? id,
+    }))
+
+  return {
+    courseGroups,
+    groupAssignments,
+    ungroupedStudents,
+    totalGroups: courseGroups.length,
+  }
+}
+
+/**
  * Computes aggregate KPI metrics strictly for the logged-in admin's own assignments.
  * Always counts actual STUDENT slots (never conflating groups with individual students).
  */

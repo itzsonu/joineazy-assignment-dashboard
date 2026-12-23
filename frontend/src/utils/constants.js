@@ -38,11 +38,13 @@ export const ROUTES = Object.freeze({
   STUDENT_HOME: '/student/overview',
   STUDENT_COURSE_ASSIGNMENTS: '/student/courses/:courseId/assignments',
   STUDENT_ASSIGNMENTS: '/student/assignments',
+  STUDENT_GROUPS: '/student/groups',
   STUDENT_ARCHIVE: '/student/archive',
   STUDENT_DETAIL: '/student/assignments/:assignmentId',
   ADMIN_HOME: '/admin/dashboard',
   ADMIN_COURSE_ASSIGNMENTS: '/admin/courses/:courseId/assignments',
   ADMIN_ASSIGNMENTS: '/admin/assignments',
+  ADMIN_GROUPS: '/admin/groups',
   ADMIN_MONITORING: '/admin/assignments/:assignmentId',
   ADMIN_STUDENTS: '/admin/students',
 })
@@ -79,12 +81,14 @@ export const SORT_OPTIONS = Object.freeze({
 export const STUDENT_NAV_ITEMS = Object.freeze([
   { label: 'Overview', path: '/student/overview' },
   { label: 'Assignments', path: '/student/assignments' },
+  { label: 'Groups', path: '/student/groups' },
   { label: 'Archive', path: '/student/archive' },
 ])
 
 export const ADMIN_NAV_ITEMS = Object.freeze([
   { label: 'Dashboard', path: '/admin/dashboard' },
   { label: 'Assignments', path: '/admin/assignments' },
+  { label: 'Groups', path: '/admin/groups' },
   { label: 'Students', path: '/admin/students' },
 ])
 

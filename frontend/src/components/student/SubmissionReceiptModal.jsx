@@ -13,8 +13,11 @@ export function SubmissionReceiptModal({
   assignment,
   student,
   submission,
+  group = null,
+  acknowledgedByName = null,
 }) {
   if (!assignment || !submission) return null
+  const isGroupSubmission = Boolean(submission.groupId)
 
   return (
     <ModalShell
@@ -75,16 +78,39 @@ export function SubmissionReceiptModal({
               {assignment.title}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-text-ash">Student</dt>
-            <dd className="flex items-center gap-2 font-medium text-text-ink">
-              <Avatar user={student} size="sm" />
-              <span className="je-snow-name">{student?.name ?? submission.studentId}</span>
-              <span className="je-code text-[11px] text-text-ash">
-                ({student?.id ?? submission.studentId})
-              </span>
-            </dd>
-          </div>
+          {isGroupSubmission ? (
+            <>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-text-ash">Group</dt>
+                <dd className="font-semibold text-text-ink">
+                  {group?.name ?? submission.groupId}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-text-ash">Acknowledged By</dt>
+                <dd className="flex items-center gap-2 font-medium text-text-ink">
+                  <Avatar user={student} size="sm" />
+                  <span className="je-snow-name">
+                    {acknowledgedByName ?? student?.name ?? submission.submittedBy}
+                  </span>
+                  <span className="je-code text-[11px] text-text-ash">
+                    ({submission.submittedBy})
+                  </span>
+                </dd>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-4 px-4 py-3">
+              <dt className="text-text-ash">Student</dt>
+              <dd className="flex items-center gap-2 font-medium text-text-ink">
+                <Avatar user={student} size="sm" />
+                <span className="je-snow-name">{student?.name ?? submission.studentId}</span>
+                <span className="je-code text-[11px] text-text-ash">
+                  ({student?.id ?? submission.studentId})
+                </span>
+              </dd>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <dt className="text-text-ash">Instructor</dt>
             <dd className="font-medium text-text-ink">

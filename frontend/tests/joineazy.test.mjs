@@ -72,6 +72,12 @@ const assignUtilsLoaded = await loadModuleWithAliases('src/utils/assignmentUtils
 })
 const assignUtils = assignUtilsLoaded.mod
 
+const notifUtilsLoaded = await loadModuleWithAliases('src/utils/notificationUtils.js', {
+  '@/utils/assignmentUtils': assignUtilsLoaded.url,
+  '@/utils/constants': constantsUrl,
+})
+const notifUtils = notifUtilsLoaded.mod
+
 const adminUtilsLoaded = await loadModuleWithAliases('src/utils/adminUtils.js', {
   '@/utils/constants': constantsUrl,
   '@/utils/assignmentUtils': assignUtilsLoaded.url,
@@ -1799,5 +1805,381 @@ describe('Critical Regression Fix Phase 3 (Targeting, Group Leadership & OneDriv
     assert.equal(afterLast.groups.some((g) => g.id === 'grp-1'), false)
     assert.equal(afterLast.groups.some((g) => g.id === 'grp-other-course'), true)
     assert.ok(allowed.submissionsByKey[allowed.key])
+  })
+})
+
+describe('Group Management UI, Navigation & Professor Overview', () => {
+  it('registers Groups routes and navigation entries for both Student and Professor portals', () => {
+    assert.equal(constants.ROUTES.STUDENT_GROUPS, '/student/groups')
+    assert.equal(constants.ROUTES.ADMIN_GROUPS, '/admin/groups')
+    assert.equal(
+      constants.STUDENT_NAV_ITEMS.some(
+        (item) => item.label === 'Groups' && item.path === '/student/groups',
+      ),
+      true,
+    )
+    assert.equal(
+      constants.ADMIN_NAV_ITEMS.some(
+        (item) => item.label === 'Groups' && item.path === '/admin/groups',
+      ),
+      true,
+    )
+
+    const appSource = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8')
+    assert.ok(appSource.includes('StudentGroupsPage'))
+    assert.ok(appSource.includes('AdminGroupsPage'))
+    assert.ok(appSource.includes('ROUTES.STUDENT_GROUPS'))
+    assert.ok(appSource.includes('ROUTES.ADMIN_GROUPS'))
+
+    const studentIdx = fs.readFileSync(path.join(ROOT, 'src/pages/student/index.js'), 'utf8')
+    const adminIdx = fs.readFileSync(path.join(ROOT, 'src/pages/admin/index.js'), 'utf8')
+    assert.ok(studentIdx.includes('StudentGroupsPage'))
+    assert.ok(adminIdx.includes('AdminGroupsPage'))
+  })
+
+  it('wires StudentGroupsPage and AdminGroupsPage to existing GroupContext with required copy and read-only Professor view', () => {
+    const studentPage = fs.readFileSync(
+      path.join(ROOT, 'src/pages/student/StudentGroupsPage.jsx'),
+      'utf8',
+    )
+    assert.ok(studentPage.includes('useGroups()'))
+    assert.ok(
+      studentPage.includes(
+        'You are not part of any group. Create or join one to submit this assignment.',
+      ),
+    )
+    assert.ok(studentPage.includes('CreateGroupModal'))
+    assert.ok(studentPage.includes('Join Group'))
+    assert.ok(studentPage.includes('Acknowledged by'))
+
+    const adminPage = fs.readFileSync(
+      path.join(ROOT, 'src/pages/admin/AdminGroupsPage.jsx'),
+      'utf8',
+    )
+    assert.ok(adminPage.includes('useGroups()'))
+    assert.ok(adminPage.includes('buildCourseGroupsOverview'))
+    assert.ok(adminPage.includes('Acknowledged by'))
+    assert.ok(adminPage.includes('getAdminMonitoringRoute'))
+    // Professor Groups view must stay read-only (no create/join/delete group controls).
+    assert.equal(adminPage.includes('CreateGroupModal'), false)
+    assert.equal(adminPage.includes('createGroup('), false)
+    assert.equal(adminPage.includes('deleteGroup'), false)
+  })
+
+  it('enforces duplicate group names, single membership per course, and course isolation', () => {
+    const cs401 = {
+      id: 'course-cs-401',
+      code: 'CS-401',
+      enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04'],
+    }
+    const se310 = {
+      id: 'course-se-310',
+      code: 'SE-310',
+      enrolledStudentIds: ['ST-2026-01', 'ST-2026-03'],
+    }
+    const existing = [
+      {
+        id: 'grp-cs401-1',
+        courseId: 'course-cs-401',
+        name: 'Team Raft Pioneers',
+        leaderId: 'ST-2026-01',
+        memberIds: ['ST-2026-01', 'ST-2026-02'],
+      },
+    ]
+
+    // Duplicate group name in same course blocked (case-insensitive).
+    const dupName = groupSvc.createGroupRecord({
+      groups: existing,
+      course: cs401,
+      studentId: 'ST-2026-03',
+      name: 'team raft pioneers',
+    })
+    assert.equal(dupName.ok, false)
+
+    // Same name in a DIFFERENT course succeeds (course isolation).
+    const otherCourse = groupSvc.createGroupRecord({
+      groups: existing,
+      course: se310,
+      studentId: 'ST-2026-03',
+      name: 'Team Raft Pioneers',
+    })
+    assert.equal(otherCourse.ok, true)
+    assert.equal(otherCourse.group.leaderId, 'ST-2026-03')
+
+    // Valid new group in CS-401 + valid join + blocking duplicate/second membership.
+    const created = groupSvc.createGroupRecord({
+      groups: otherCourse.groups,
+      course: cs401,
+      studentId: 'ST-2026-03',
+      name: 'Consensus Builders',
+    })
+    assert.equal(created.ok, true)
+
+    const joined = groupSvc.joinGroupRecord({
+      groups: created.groups,
+      course: cs401,
+      groupId: created.group.id,
+      studentId: 'ST-2026-04',
+    })
+    assert.equal(joined.ok, true)
+    assert.deepEqual(joined.group.memberIds, ['ST-2026-03', 'ST-2026-04'])
+
+    const secondGroupJoin = groupSvc.joinGroupRecord({
+      groups: joined.groups,
+      course: cs401,
+      groupId: 'grp-cs401-1',
+      studentId: 'ST-2026-04',
+    })
+    assert.equal(secondGroupJoin.ok, false)
+  })
+
+  it('builds Professor course groups overview preserving Team Raft Pioneers, shared ack, and ungrouped students', () => {
+    const cs401Course = {
+      id: 'course-cs-401',
+      code: 'CS-401',
+      title: 'Distributed Systems',
+      enrolledStudentIds: [
+        'ST-2026-01',
+        'ST-2026-02',
+        'ST-2026-03',
+        'ST-2026-04',
+        'ST-2026-05',
+      ],
+    }
+    const overview = adminUtils.buildCourseGroupsOverview({
+      course: cs401Course,
+      groups: SEEDED_GROUPS,
+      assignments: [...SEEDED_ASSIGNMENTS, ...SEEDED_GROUP_ASSIGNMENTS],
+      submissionsByKey: SEEDED_GROUP_SUBMISSIONS,
+      usersById,
+      nowMs: REF_NOW,
+    })
+
+    assert.equal(overview.totalGroups, 1)
+    assert.equal(overview.groupAssignments.length, 1)
+    assert.equal(overview.ungroupedStudents.length, 3)
+
+    const raft = overview.courseGroups[0]
+    assert.equal(raft.name, 'Team Raft Pioneers')
+    assert.equal(raft.leaderName, 'Aarav Sharma')
+    assert.deepEqual(
+      raft.members.map((m) => m.name),
+      ['Aarav Sharma', 'Maya Patel'],
+    )
+    assert.equal(raft.assignmentStatuses[0].status, ASSIGNMENT_STATUS.SUBMITTED)
+    assert.equal(raft.assignmentStatuses[0].acknowledgedByName, 'Aarav Sharma')
+  })
+})
+
+describe('Complete Notification Workflow', () => {
+  it('creates notifications for assignment creation targeting All vs Selected students', () => {
+    const courses = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      },
+    ]
+    const allAssignment = {
+      id: 'N-ALL',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Raft Consensus Lab',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-15T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+      assignedStudentIds: ['ST-2026-01'],
+      submissionType: 'individual',
+    }
+    const selectedAssignment = {
+      ...allAssignment,
+      id: 'N-SEL',
+      title: 'Aarav Directed Reading',
+      assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+      assignedStudentIds: ['ST-2026-01'],
+    }
+    const sender = usersById['AD-01']
+
+    const allCreated = notifUtils.buildAssignmentCreatedNotifications({
+      assignment: allAssignment,
+      sender,
+      courses,
+    })
+    assert.deepEqual(
+      allCreated.map((n) => n.recipientId),
+      ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    )
+    assert.equal(allCreated[0].assignmentTitle, 'Raft Consensus Lab')
+    assert.equal(allCreated[0].courseCode, 'CS-401')
+    assert.equal(allCreated[0].senderName, 'Dr. Ananya Rao')
+
+    const selCreated = notifUtils.buildAssignmentCreatedNotifications({
+      assignment: selectedAssignment,
+      sender,
+      courses,
+    })
+    assert.deepEqual(selCreated.map((n) => n.recipientId), ['ST-2026-01'])
+  })
+
+  it('notifies only on meaningful assignment edits and deduplicates repeated calls', () => {
+    const courses = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-01', 'ST-2026-02'],
+      },
+    ]
+    const prev = {
+      id: 'N-UPD',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Lab 2',
+      description: 'Original',
+      dueDate: '2027-01-10T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02'],
+      submissionType: 'individual',
+      oneDriveLink: '',
+      driveLinks: [],
+    }
+    const unchanged = notifUtils.buildAssignmentUpdatedNotifications({
+      previousAssignment: prev,
+      updatedAssignment: { ...prev },
+      sender: usersById['AD-01'],
+      courses,
+    })
+    assert.equal(unchanged.length, 0)
+
+    const updated = { ...prev, dueDate: '2027-01-14T23:59:00Z' }
+    const firstBatch = notifUtils.buildAssignmentUpdatedNotifications({
+      previousAssignment: prev,
+      updatedAssignment: updated,
+      sender: usersById['AD-01'],
+      courses,
+    })
+    assert.equal(firstBatch.length, 2)
+    assert.equal(firstBatch[0].title, 'Deadline Updated')
+
+    const uniqueFirst = notifUtils.filterDuplicateNotifications(firstBatch, [])
+    assert.equal(uniqueFirst.length, 2)
+    const uniqueSecond = notifUtils.filterDuplicateNotifications(firstBatch, uniqueFirst)
+    assert.equal(uniqueSecond.length, 0)
+  })
+
+  it('targets Unsubmitted, All, and Selected reminders while excluding acknowledged group members', () => {
+    const courses = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      },
+    ]
+    const groupAssignment = {
+      id: 'CS-401-GRP',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Raft Cluster Walkthrough',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-20T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      submissionType: 'group',
+    }
+    const groups = [
+      {
+        id: 'grp-1',
+        courseId: 'course-cs-401',
+        name: 'Team Raft Pioneers',
+        leaderId: 'ST-2026-01',
+        memberIds: ['ST-2026-01', 'ST-2026-02'],
+      },
+    ]
+    const subs = {
+      'CS-401-GRP::group::grp-1': {
+        submissionId: 'SUB-1',
+        assignmentId: 'CS-401-GRP',
+        groupId: 'grp-1',
+        submittedBy: 'ST-2026-01',
+        submittedAt: '2026-12-22T12:00:00Z',
+        isLate: false,
+      },
+    }
+
+    // Unsubmitted excludes both Aarav and Maya (their group already acknowledged).
+    const pendingNotifs = notifUtils.buildAssignmentReminderNotifications({
+      assignment: groupAssignment,
+      sender: usersById['AD-01'],
+      scope: 'pending',
+      courses,
+      groups,
+      submissionsByKey: subs,
+      nowMs: REF_NOW,
+    })
+    assert.deepEqual(pendingNotifs.map((n) => n.recipientId), ['ST-2026-03'])
+
+    // All includes every effectively assigned student.
+    const allNotifs = notifUtils.buildAssignmentReminderNotifications({
+      assignment: groupAssignment,
+      sender: usersById['AD-01'],
+      scope: 'all',
+      courses,
+      groups,
+      submissionsByKey: subs,
+      nowMs: REF_NOW,
+    })
+    assert.deepEqual(
+      allNotifs.map((n) => n.recipientId),
+      ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    )
+
+    // Selected intersects strictly with effective audience (ST-2026-99 excluded).
+    const selectedNotifs = notifUtils.buildAssignmentReminderNotifications({
+      assignment: groupAssignment,
+      sender: usersById['AD-01'],
+      scope: 'selected',
+      targetStudentIds: ['ST-2026-02', 'ST-2026-99'],
+      courses,
+      groups,
+      submissionsByKey: subs,
+      customMessage: 'Custom reminder note',
+      nowMs: REF_NOW,
+    })
+    assert.deepEqual(selectedNotifs.map((n) => n.recipientId), ['ST-2026-02'])
+    assert.equal(selectedNotifs[0].message, 'Custom reminder note')
+  })
+
+  it('tracks unread counts per recipient and verifies StudentNotificationBell navigation wiring', () => {
+    const sample = [
+      { id: '1', recipientId: 'ST-2026-01', message: 'A', read: false },
+      { id: '2', recipientId: 'ST-2026-01', message: 'B', read: true },
+      { id: '3', recipientId: 'ST-2026-02', message: 'C', read: false },
+    ]
+    assert.equal(notifUtils.countUnreadNotifications(sample, 'ST-2026-01'), 1)
+    assert.equal(notifUtils.countUnreadNotifications(sample, 'ST-2026-02'), 1)
+    assert.equal(notifUtils.countUnreadNotifications(sample, 'ST-2026-03'), 0)
+
+    const bellSource = fs.readFileSync(
+      path.join(ROOT, 'src/components/student/StudentNotificationBell.jsx'),
+      'utf8',
+    )
+    assert.ok(bellSource.includes('getStudentDetailRoute'))
+    assert.ok(bellSource.includes('markAsRead'))
+    assert.ok(bellSource.includes('markAllAsRead'))
+    assert.ok(bellSource.includes('No notifications yet'))
+  })
+
+  it('renders group-specific metadata in SubmissionReceiptModal and statusNote on mobile monitoring cards', () => {
+    const receiptSource = fs.readFileSync(
+      path.join(ROOT, 'src/components/student/SubmissionReceiptModal.jsx'),
+      'utf8',
+    )
+    assert.ok(receiptSource.includes('submission.groupId'))
+    assert.ok(receiptSource.includes('Acknowledged By'))
+
+    const monitorSource = fs.readFileSync(
+      path.join(ROOT, 'src/pages/admin/AdminAssignmentMonitoringPage.jsx'),
+      'utf8',
+    )
+    assert.equal(monitorSource.split('row.statusNote').length - 1 >= 2, true)
   })
 })

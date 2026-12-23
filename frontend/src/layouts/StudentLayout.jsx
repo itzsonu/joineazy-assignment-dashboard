@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   UserRound,
+  Users,
 } from 'lucide-react'
 import { Avatar, Logo, ModalShell, ThemeToggle } from '@/components/common'
 import { StudentNotificationBell } from '@/components/student'
@@ -15,6 +16,7 @@ import { ROLES, ROUTES, STUDENT_NAV_ITEMS } from '@/utils/constants'
 const NAV_ICON_MAP = {
   '/student/overview': LayoutDashboard,
   '/student/assignments': BookOpenCheck,
+  '/student/groups': Users,
   '/student/archive': Archive,
 }
 
@@ -112,7 +114,7 @@ export function StudentLayout() {
       {/* Mobile Fixed Bottom Navigation (v2.0 §2.1) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-30 grid h-16 grid-cols-4 border-t border-border-sand bg-surface-white md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-30 grid h-16 grid-cols-5 border-t border-border-sand bg-surface-white md:hidden"
       >
         {STUDENT_NAV_ITEMS.map((item) => {
           const Icon = NAV_ICON_MAP[item.path] ?? LayoutDashboard
@@ -121,13 +123,13 @@ export function StudentLayout() {
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                `flex flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium transition-colors sm:text-[11px] ${
                   isActive ? 'text-brand-pine' : 'text-text-ash'
                 }`
               }
             >
               <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </NavLink>
           )
         })}
@@ -135,10 +137,10 @@ export function StudentLayout() {
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-text-ash transition-colors hover:text-text-ink"
+          className="flex flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium text-text-ash transition-colors hover:text-text-ink sm:text-[11px]"
         >
           <UserRound className="h-4.5 w-4.5" aria-hidden="true" />
-          <span>Account</span>
+          <span className="truncate">Account</span>
         </button>
       </nav>
 

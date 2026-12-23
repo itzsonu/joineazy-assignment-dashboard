@@ -3,6 +3,7 @@ import {
   loadNotifications,
   saveNotifications,
 } from '@/services/notificationService'
+import { filterDuplicateNotifications } from '@/utils/notificationUtils'
 import { STORAGE_KEYS } from '@/utils/constants'
 import { NotificationContext } from './notificationContextValue.js'
 
@@ -31,7 +32,7 @@ export function NotificationProvider({ children }) {
     const list = Array.isArray(entries) ? entries : [entries]
     const nowIso = new Date().toISOString()
 
-    const created = list
+    const candidateEntries = list
       .filter((entry) => entry && entry.recipientId && entry.message)
       .map((entry) => ({
         id: makeNotificationId(),
@@ -39,16 +40,23 @@ export function NotificationProvider({ children }) {
         senderId: entry.senderId ?? null,
         senderName: entry.senderName ?? 'Faculty Instructor',
         assignmentId: entry.assignmentId ?? null,
+        assignmentTitle: entry.assignmentTitle ?? null,
         courseCode: entry.courseCode ?? null,
         title: entry.title ?? 'Assignment Reminder',
         message: entry.message,
+        dedupeKey: entry.dedupeKey ?? null,
         createdAt: nowIso,
         read: false,
       }))
 
-    if (created.length === 0) return []
+    if (candidateEntries.length === 0) return []
 
+    // Synchronously compute against persisted state so back-to-back calls /
+    // React StrictMode double-effects cannot insert duplicate dedupeKeys.
+    let created = []
     setNotifications((prev) => {
+      created = filterDuplicateNotifications(candidateEntries, prev)
+      if (created.length === 0) return prev
       const next = [...created, ...prev]
       saveNotifications(next)
       return next

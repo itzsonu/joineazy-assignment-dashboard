@@ -207,10 +207,25 @@ export function StudentAssignmentDetailPage() {
                   aria-hidden="true"
                 />
                 <span className="min-w-0 break-words">
-                  Submitted on{' '}
-                  <strong className="font-tabular font-semibold">
-                    {formatTimestamp(assignment.submission.submittedAt)}
-                  </strong>{' '}
+                  {isGroup && groupLeaderName ? (
+                    <>
+                      Acknowledged by{' '}
+                      <strong className="je-snow-name font-semibold">
+                        {groupLeaderName}
+                      </strong>{' '}
+                      on{' '}
+                      <strong className="font-tabular font-semibold">
+                        {formatTimestamp(assignment.submission.submittedAt)}
+                      </strong>
+                    </>
+                  ) : (
+                    <>
+                      Submitted on{' '}
+                      <strong className="font-tabular font-semibold">
+                        {formatTimestamp(assignment.submission.submittedAt)}
+                      </strong>
+                    </>
+                  )}{' '}
                   · Your submission is locked and cannot be edited.
                 </span>
               </div>
@@ -508,8 +523,14 @@ export function StudentAssignmentDetailPage() {
         isOpen={receiptOpen}
         onClose={() => setReceiptOpen(false)}
         assignment={assignment}
-        student={currentUser}
+        student={
+          isGroup && assignment.submission?.submittedBy
+            ? usersById?.[assignment.submission.submittedBy] ?? currentUser
+            : currentUser
+        }
         submission={assignment.submission}
+        group={myGroup}
+        acknowledgedByName={isGroup ? groupLeaderName : null}
       />
     </div>
   )

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   BarChart3,
+  BellRing,
   Calendar,
   ExternalLink,
   Pencil,
@@ -14,6 +15,7 @@ import {
   AdminEmptyState,
   CourseAssignmentModal,
   CourseEnrollmentModal,
+  SendReminderModal,
   SubmissionMonitoringModal,
 } from '@/components/admin'
 import {
@@ -21,13 +23,18 @@ import {
   ModalShell,
   SubmissionTypeBadge,
 } from '@/components/common'
-import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useNotifications, useToast } from '@/hooks'
 import { buildProfessorAssignmentMonitoring } from '@/utils/adminUtils'
 import {
   formatDueDateTime,
   isDeadlinePast,
   isValidOneDriveUrl,
 } from '@/utils/assignmentUtils'
+import {
+  buildAssignmentCreatedNotifications,
+  buildAssignmentReminderNotifications,
+  buildAssignmentUpdatedNotifications,
+} from '@/utils/notificationUtils'
 import { ASSIGNMENT_TARGETS, ROUTES, SUBMISSION_TYPES } from '@/utils/constants'
 
 function DeadlineStatusBadge({ dueDate }) {
@@ -65,6 +72,7 @@ export function AdminCourseAssignmentsPage() {
     updateAssignment,
   } = useAssignments()
   const { groups } = useGroups()
+  const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [formState, setFormState] = useState({
@@ -74,6 +82,7 @@ export function AdminCourseAssignmentsPage() {
   })
   const [detailAssignmentId, setDetailAssignmentId] = useState(null)
   const [monitorAssignmentId, setMonitorAssignmentId] = useState(null)
+  const [reminderAssignmentId, setReminderAssignmentId] = useState(null)
   const [enrollmentOpen, setEnrollmentOpen] = useState(false)
 
   const course = getCourseById(courseId)
@@ -117,6 +126,14 @@ export function AdminCourseAssignmentsPage() {
         ? courseAssignments.find((item) => item.id === monitorAssignmentId) ?? null
         : null,
     [courseAssignments, monitorAssignmentId],
+  )
+
+  const reminderAssignment = useMemo(
+    () =>
+      reminderAssignmentId
+        ? courseAssignments.find((item) => item.id === reminderAssignmentId) ?? null
+        : null,
+    [courseAssignments, reminderAssignmentId],
   )
 
   if (!isOwner) {
@@ -186,17 +203,51 @@ export function AdminCourseAssignmentsPage() {
     }
   }
 
+  function handleSendReminder({ scope, targetStudentIds, customMessage }) {
+    if (!reminderAssignment) return { sentCount: 0 }
+    const entries = buildAssignmentReminderNotifications({
+      assignment: reminderAssignment,
+      sender: currentUser,
+      scope,
+      targetStudentIds,
+      courses,
+      groups,
+      submissionsByKey,
+      customMessage,
+    })
+    const created = sendNotifications(entries)
+    if (created.length > 0) {
+      showToast({
+        variant: 'success',
+        message: `Reminder sent to ${created.length} ${created.length === 1 ? 'student' : 'students'}`,
+      })
+    }
+    return { sentCount: created.length }
+  }
+
   function handleSaveAssignment(payload) {
     if (formState.mode === 'edit' && formState.assignment) {
+      const previousAssignment = formState.assignment
       const result = updateAssignment({
-        assignmentId: formState.assignment.id,
+        assignmentId: previousAssignment.id,
         adminId: currentUser.id,
         payload,
       })
       if (result.ok) {
+        const updateEntries = buildAssignmentUpdatedNotifications({
+          previousAssignment,
+          updatedAssignment: result.assignment,
+          sender: currentUser,
+          courses,
+        })
+        if (updateEntries.length > 0) sendNotifications(updateEntries)
+
         showToast({
           variant: 'success',
-          message: `Updated "${result.assignment.title}" — existing submissions preserved`,
+          message:
+            updateEntries.length > 0
+              ? `Updated "${result.assignment.title}" and notified ${updateEntries.length} ${updateEntries.length === 1 ? 'student' : 'students'}`
+              : `Updated "${result.assignment.title}" — existing submissions preserved`,
         })
       }
       return result
@@ -207,6 +258,13 @@ export function AdminCourseAssignmentsPage() {
       payload,
     })
     if (result.ok) {
+      const createdEntries = buildAssignmentCreatedNotifications({
+        assignment: result.assignment,
+        sender: currentUser,
+        courses,
+      })
+      if (createdEntries.length > 0) sendNotifications(createdEntries)
+
       showToast({
         variant: 'success',
         message: `Created "${result.assignment.title}" in ${course.code}`,
@@ -316,11 +374,10 @@ export function AdminCourseAssignmentsPage() {
                     <SubmissionTypeBadge type={assignment.submissionType} />
                     <DeadlineStatusBadge dueDate={assignment.dueDate} />
                     <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
-                        assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
-                          ? 'border-status-neutral-border bg-status-neutral-bg text-status-neutral-text'
-                          : 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
-                      }`}
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+                        ? 'border-status-neutral-border bg-status-neutral-bg text-status-neutral-text'
+                        : 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
+                        }`}
                     >
                       {assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
                         ? `All Students (${assignment.assignedCount})`
@@ -401,7 +458,7 @@ export function AdminCourseAssignmentsPage() {
                   </div>
                 </div>
 
-                <div className="grid shrink-0 grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:flex sm:w-[158px] sm:flex-col">
+                <div className="grid shrink-0 grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:w-[162px] sm:flex-col">
                   <button
                     type="button"
                     onClick={() => setMonitorAssignmentId(assignment.id)}
@@ -409,6 +466,14 @@ export function AdminCourseAssignmentsPage() {
                   >
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     Monitor Progress
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReminderAssignmentId(assignment.id)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:border-brand-pine/50 hover:text-brand-pine"
+                  >
+                    <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                    Send Reminder
                   </button>
                   <button
                     type="button"
@@ -542,6 +607,17 @@ export function AdminCourseAssignmentsPage() {
         }
         courseLabel={`${course.code} · ${course.title}`}
         onClose={() => setMonitorAssignmentId(null)}
+      />
+
+      <SendReminderModal
+        isOpen={Boolean(reminderAssignment)}
+        assignment={reminderAssignment}
+        courses={courses}
+        groups={groups}
+        submissionsByKey={submissionsByKey}
+        usersById={usersById}
+        onClose={() => setReminderAssignmentId(null)}
+        onSend={handleSendReminder}
       />
 
       <CourseAssignmentModal

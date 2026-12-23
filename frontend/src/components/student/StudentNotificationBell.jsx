@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, Check, CheckCheck } from 'lucide-react'
 import { useAuth, useEscapeKey, useNotifications } from '@/hooks'
 import { formatTimestamp } from '@/utils/assignmentUtils'
 import { getStudentDetailRoute } from '@/utils/constants'
@@ -121,13 +121,16 @@ export function StudentNotificationBell() {
             ) : (
               <ul className="divide-y divide-border-sand">
                 {items.map((item) => (
-                  <li key={item.id}>
+                  <li
+                    key={item.id}
+                    className={`flex items-start gap-2 px-4 py-3 transition-colors hover:bg-canvas-ivory ${
+                      item.read ? 'bg-surface-white' : 'bg-brand-sage-soft/50'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => handleSelectNotification(item)}
-                      className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-canvas-ivory ${
-                        item.read ? 'bg-surface-white' : 'bg-brand-sage-soft/50'
-                      }`}
+                      className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
                     >
                       <span
                         className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
@@ -146,14 +149,32 @@ export function StudentNotificationBell() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs leading-snug text-text-umber">
+                        {item.assignmentTitle && (
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-brand-pine">
+                            {item.assignmentTitle}
+                          </p>
+                        )}
+                        <p className="mt-0.5 text-xs leading-snug break-words text-text-umber">
                           {item.message}
                         </p>
                         <p className="font-tabular mt-1 text-[10px] text-text-ash">
-                          {item.senderName} · {formatTimestamp(item.createdAt)}
+                          <span className="je-snow-name">{item.senderName}</span> ·{' '}
+                          {formatTimestamp(item.createdAt)}
                         </p>
                       </div>
                     </button>
+
+                    {!item.read && (
+                      <button
+                        type="button"
+                        onClick={() => markAsRead(item.id, currentUser?.id)}
+                        aria-label={`Mark "${item.title}" as read`}
+                        title="Mark as read"
+                        className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-border-sand bg-surface-white text-text-ash transition-colors hover:border-brand-pine/50 hover:text-brand-pine"
+                      >
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

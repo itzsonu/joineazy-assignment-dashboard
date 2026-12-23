@@ -16,6 +16,7 @@ import {
   AdminAssignmentsPage,
   AdminCourseAssignmentsPage,
   AdminDashboardPage,
+  AdminGroupsPage,
   AdminStudentsPage,
 } from '@/pages/admin'
 import { LoginPage, RegisterPage } from '@/pages/auth'
@@ -24,6 +25,7 @@ import {
   StudentAssignmentDetailPage,
   StudentAssignmentsPage,
   StudentCourseAssignmentsPage,
+  StudentGroupsPage,
   StudentOverviewPage,
 } from '@/pages/student'
 import { ROLES, ROUTES, getHomeRouteForRole } from '@/utils/constants'
@@ -62,6 +64,10 @@ function AppRoutes() {
             element={<StudentAssignmentsPage />}
           />
           <Route
+            path={ROUTES.STUDENT_GROUPS}
+            element={<StudentGroupsPage />}
+          />
+          <Route
             path={ROUTES.STUDENT_DETAIL}
             element={<StudentAssignmentDetailPage />}
           />
@@ -88,6 +94,7 @@ function AppRoutes() {
             path={ROUTES.ADMIN_ASSIGNMENTS}
             element={<AdminAssignmentsPage />}
           />
+          <Route path={ROUTES.ADMIN_GROUPS} element={<AdminGroupsPage />} />
           <Route
             path={ROUTES.ADMIN_MONITORING}
             element={<AdminAssignmentMonitoringPage />}

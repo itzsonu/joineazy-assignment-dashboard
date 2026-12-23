@@ -14,8 +14,12 @@ import {
   AssignmentFormDrawer,
   DeleteAssignmentModal,
 } from '@/components/admin'
-import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useNotifications, useToast } from '@/hooks'
 import { formatDueDate } from '@/utils/assignmentUtils'
+import {
+  buildAssignmentCreatedNotifications,
+  buildAssignmentUpdatedNotifications,
+} from '@/utils/notificationUtils'
 import { ASSIGNMENT_TARGETS, SORT_OPTIONS, getAdminMonitoringRoute } from '@/utils/constants'
 
 export function AdminAssignmentsPage() {
@@ -30,6 +34,7 @@ export function AdminAssignmentsPage() {
   } = useAssignments()
   const { courses, getCoursesForProfessor } = useCourses()
   const { groups } = useGroups()
+  const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')
@@ -76,15 +81,27 @@ export function AdminAssignmentsPage() {
 
   function handleSave(payload) {
     if (drawerState.mode === 'edit' && drawerState.assignment) {
+      const previousAssignment = drawerState.assignment
       const result = updateAssignment({
-        assignmentId: drawerState.assignment.id,
+        assignmentId: previousAssignment.id,
         adminId: currentUser.id,
         payload,
       })
       if (result.ok) {
+        const updateEntries = buildAssignmentUpdatedNotifications({
+          previousAssignment,
+          updatedAssignment: result.assignment,
+          sender: currentUser,
+          courses,
+        })
+        if (updateEntries.length > 0) sendNotifications(updateEntries)
+
         showToast({
           variant: 'success',
-          message: `Updated ${result.assignment.courseCode} — existing submissions preserved`,
+          message:
+            updateEntries.length > 0
+              ? `Updated ${result.assignment.courseCode} and notified ${updateEntries.length} assigned ${updateEntries.length === 1 ? 'student' : 'students'}`
+              : `Updated ${result.assignment.courseCode} — existing submissions preserved`,
         })
       }
       return result
@@ -99,6 +116,13 @@ export function AdminAssignmentsPage() {
       payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
     })
     if (result.ok) {
+      const createdEntries = buildAssignmentCreatedNotifications({
+        assignment: result.assignment,
+        sender: currentUser,
+        courses,
+      })
+      if (createdEntries.length > 0) sendNotifications(createdEntries)
+
       const count = result.assignment.assignedStudentIds.length
       const audience =
         result.assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL

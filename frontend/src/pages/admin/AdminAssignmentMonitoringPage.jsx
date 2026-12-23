@@ -12,6 +12,7 @@ import {
 import {
   AdminEmptyState,
   AssignmentFormDrawer,
+  SendReminderModal,
 } from '@/components/admin'
 import {
   Avatar,
@@ -26,6 +27,10 @@ import {
   exportTrackingCsv,
 } from '@/utils/adminUtils'
 import { formatDueDate, formatTimestamp } from '@/utils/assignmentUtils'
+import {
+  buildAssignmentReminderNotifications,
+  buildAssignmentUpdatedNotifications,
+} from '@/utils/notificationUtils'
 import { ASSIGNMENT_STATUS, ASSIGNMENT_TARGETS, ROUTES } from '@/utils/constants'
 
 export function AdminAssignmentMonitoringPage() {
@@ -46,6 +51,7 @@ export function AdminAssignmentMonitoringPage() {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [editOpen, setEditOpen] = useState(false)
+  const [reminderOpen, setReminderOpen] = useState(false)
   const [activeReceiptRow, setActiveReceiptRow] = useState(null)
 
   // Strict creator isolation: returns null if assignment belongs to another admin.
@@ -125,18 +131,51 @@ export function AdminAssignmentMonitoringPage() {
   ]
 
   function handleSaveEdit(payload) {
+    const previousAssignment = assignment
     const result = updateAssignment({
       assignmentId: assignment.id,
       adminId: currentUser.id,
       payload,
     })
     if (result.ok) {
+      const updateEntries = buildAssignmentUpdatedNotifications({
+        previousAssignment,
+        updatedAssignment: result.assignment,
+        sender: currentUser,
+        courses,
+      })
+      if (updateEntries.length > 0) sendNotifications(updateEntries)
+
       showToast({
         variant: 'success',
-        message: `Updated ${result.assignment.courseCode}`,
+        message:
+          updateEntries.length > 0
+            ? `Updated ${result.assignment.courseCode} and notified ${updateEntries.length} ${updateEntries.length === 1 ? 'student' : 'students'}`
+            : `Updated ${result.assignment.courseCode}`,
       })
     }
     return result
+  }
+
+  function handleSendReminder({ scope, targetStudentIds, customMessage }) {
+    const entries = buildAssignmentReminderNotifications({
+      assignment,
+      sender: currentUser,
+      scope,
+      targetStudentIds,
+      courses,
+      groups,
+      submissionsByKey,
+      customMessage,
+    })
+    const created = sendNotifications(entries)
+    if (created.length > 0) {
+      showToast({
+        variant: 'success',
+        message: `Reminder sent to ${created.length} ${created.length === 1 ? 'student' : 'students'}`,
+      })
+    }
+    return { sentCount: created.length }
   }
 
   function handleRemind(row) {
@@ -145,12 +184,13 @@ export function AdminAssignmentMonitoringPage() {
       senderId: currentUser?.id,
       senderName: currentUser?.name,
       assignmentId: assignment.id,
+      assignmentTitle: assignment.title,
       courseCode: assignment.courseCode,
       title:
         row.status === ASSIGNMENT_STATUS.OVERDUE
           ? 'Overdue Assignment Reminder'
           : 'Assignment Reminder',
-      message: `Reminder for ${assignment.title} (due ${formatDueDate(
+      message: `Reminder for "${assignment.title}" (due ${formatDueDate(
         assignment.dueDate,
       )}). Please confirm submission once ready.`,
     })
@@ -161,28 +201,21 @@ export function AdminAssignmentMonitoringPage() {
   }
 
   function handleRemindAllOverdue() {
-    const overdueRows = allRows.filter(
-      (row) => row.status === ASSIGNMENT_STATUS.OVERDUE,
-    )
-    if (overdueRows.length === 0) return
+    const entries = buildAssignmentReminderNotifications({
+      assignment,
+      sender: currentUser,
+      scope: 'overdue',
+      courses,
+      groups,
+      submissionsByKey,
+    })
+    if (entries.length === 0) return
 
-    sendNotifications(
-      overdueRows.map((row) => ({
-        recipientId: row.studentId,
-        senderId: currentUser?.id,
-        senderName: currentUser?.name,
-        assignmentId: assignment.id,
-        courseCode: assignment.courseCode,
-        title: 'Overdue Assignment Reminder',
-        message: `${assignment.title} is overdue. Please review and confirm your submission.`,
-      })),
-    )
-
-    const count = overdueRows.length
+    const created = sendNotifications(entries)
     showToast({
       variant: 'success',
-      message: `Reminder sent to ${count} overdue ${
-        count === 1 ? 'student' : 'students'
+      message: `Reminder sent to ${created.length} overdue ${
+        created.length === 1 ? 'student' : 'students'
       }`,
     })
   }
@@ -220,6 +253,14 @@ export function AdminAssignmentMonitoringPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setReminderOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:border-brand-pine/50 hover:text-brand-pine"
+            >
+              <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+              Send Reminder
+            </button>
             <button
               type="button"
               onClick={() => setEditOpen(true)}
@@ -517,10 +558,10 @@ export function AdminAssignmentMonitoringPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-2 border-t border-border-sand pt-2.5 text-xs">
-                    <span className="font-tabular text-text-umber">
+                    <span className="font-tabular min-w-0 break-words text-text-umber">
                       {row.submittedAt
                         ? formatTimestamp(row.submittedAt)
-                        : '— Not submitted —'}
+                        : row.statusNote || '— Not submitted —'}
                     </span>
 
                     {row.status === ASSIGNMENT_STATUS.SUBMITTED ? (
@@ -559,12 +600,35 @@ export function AdminAssignmentMonitoringPage() {
         onSave={handleSaveEdit}
       />
 
+      <SendReminderModal
+        isOpen={reminderOpen}
+        assignment={assignment}
+        courses={courses}
+        groups={groups}
+        submissionsByKey={submissionsByKey}
+        usersById={usersById}
+        onClose={() => setReminderOpen(false)}
+        onSend={handleSendReminder}
+      />
+
       <SubmissionReceiptModal
         isOpen={Boolean(activeReceiptRow)}
         onClose={() => setActiveReceiptRow(null)}
         assignment={assignment}
-        student={activeReceiptRow?.student}
+        student={
+          activeReceiptRow?.submission?.submittedBy
+            ? usersById?.[activeReceiptRow.submission.submittedBy] ??
+              activeReceiptRow?.student
+            : activeReceiptRow?.student
+        }
         submission={activeReceiptRow?.submission}
+        group={activeReceiptRow?.group ?? null}
+        acknowledgedByName={
+          activeReceiptRow?.submission?.submittedBy
+            ? usersById?.[activeReceiptRow.submission.submittedBy]?.name ??
+              activeReceiptRow.submission.submittedBy
+            : null
+        }
       />
     </div>
   )
