@@ -164,8 +164,8 @@ export function StudentAssignmentDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Main Editorial Content Column */}
-        <article className="space-y-6 lg:col-span-8">
-          <div className="je-card p-6 sm:p-8">
+        <article className="min-w-0 space-y-6 lg:col-span-8">
+          <div className="je-card min-w-0 p-5 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
               <span className="je-code rounded-[6px] border border-border-sand bg-canvas-ivory px-2.5 py-0.5 text-xs font-medium text-text-ink">
                 {assignment.courseCode}
@@ -177,7 +177,7 @@ export function StudentAssignmentDetailPage() {
               <SubmissionTypeBadge type={assignment.submissionType} />
             </div>
 
-            <h1 className="je-heading-editorial mt-3 text-2xl leading-tight sm:text-3xl">
+            <h1 className="je-heading-editorial mt-3 break-words text-2xl leading-tight sm:text-3xl">
               {assignment.title}
             </h1>
 
@@ -206,7 +206,7 @@ export function StudentAssignmentDetailPage() {
                   className="mt-0.5 h-4 w-4 shrink-0 text-status-submitted-dot"
                   aria-hidden="true"
                 />
-                <span>
+                <span className="min-w-0 break-words">
                   Submitted on{' '}
                   <strong className="font-tabular font-semibold">
                     {formatTimestamp(assignment.submission.submittedAt)}
@@ -220,7 +220,7 @@ export function StudentAssignmentDetailPage() {
             {isOverdue && (
               <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-status-overdue-border bg-status-overdue-bg px-4 py-3 text-xs text-status-overdue-text">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
+                <span className="min-w-0 break-words">
                   Deadline passed on{' '}
                   <strong className="font-tabular font-semibold">
                     {formatDueDateTime(assignment.dueDate)}
@@ -235,7 +235,7 @@ export function StudentAssignmentDetailPage() {
               <h2 className="text-sm font-semibold text-text-ink">
                 Assignment Overview
               </h2>
-              <p className="text-sm leading-relaxed text-text-umber">
+              <p className="break-words text-sm leading-relaxed text-text-umber">
                 {assignment.description}
               </p>
             </div>
@@ -261,11 +261,11 @@ export function StudentAssignmentDetailPage() {
               </div>
             )}
 
-            <div className="mt-6 space-y-3 border-t border-border-sand pt-5">
+            <div className="mt-6 min-w-0 space-y-3 border-t border-border-sand pt-5">
               <h2 className="text-sm font-semibold text-text-ink">
                 Reference Materials
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                 {isValidOneDriveUrl(assignment.oneDriveLink) && (
                   <DriveLinkCard
                     label="OneDrive Assignment Resource"
@@ -287,7 +287,7 @@ export function StudentAssignmentDetailPage() {
         </article>
 
         {/* Right Sticky Action Card */}
-        <aside className="lg:col-span-4">
+        <aside className="min-w-0 lg:col-span-4">
           <div className="je-card space-y-4 p-6 lg:sticky lg:top-[88px]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-text-ink">

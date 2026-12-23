@@ -55,19 +55,21 @@ export function DriveLinkCard({
       <div
         role="note"
         aria-label={`${label} — ${isPendingOneDrive ? 'pending manual OneDrive link' : 'demo placeholder, no external link available'}`}
-        className="flex items-center gap-3 rounded-[10px] border border-dashed border-border-sand bg-canvas-ivory px-3.5 py-3"
+        className="flex w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[10px] border border-dashed border-border-sand bg-canvas-ivory px-3 py-3 sm:px-3.5"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-border-sand bg-surface-white opacity-75">
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="truncate text-sm font-medium text-text-umber">{label}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <p className="min-w-0 break-words text-sm leading-snug font-medium text-text-umber [overflow-wrap:anywhere]">
+              {label}
+            </p>
             <span className="shrink-0 rounded-full border border-status-neutral-border bg-status-neutral-bg px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-status-neutral-text uppercase">
               {isPendingOneDrive ? 'Pending' : 'Demo'}
             </span>
           </div>
-          <p className="text-[11px] text-text-ash">
+          <p className="mt-0.5 break-words text-[11px] leading-snug text-text-ash">
             {isPendingOneDrive
               ? 'Pending manual OneDrive link · Not yet attached'
               : 'Demo placeholder · No Drive file linked'}
@@ -86,16 +88,16 @@ export function DriveLinkCard({
       href={url.trim()}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-3 rounded-[10px] border border-border-sand bg-surface-white px-3.5 py-3 transition-colors hover:border-brand-pine/50 hover:bg-canvas-ivory"
+      className="group flex w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[10px] border border-border-sand bg-surface-white px-3 py-3 transition-colors hover:border-brand-pine/50 hover:bg-canvas-ivory sm:px-3.5"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-border-sand bg-canvas-ivory">
         <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-text-ink group-hover:text-brand-pine">
+        <p className="min-w-0 break-words text-sm leading-snug font-medium text-text-ink [overflow-wrap:anywhere] group-hover:text-brand-pine">
           {label}
         </p>
-        <p className="text-[11px] text-text-ash">
+        <p className="mt-0.5 break-words text-[11px] leading-snug text-text-ash">
           {providerLabel} · Opens in new tab
         </p>
       </div>
