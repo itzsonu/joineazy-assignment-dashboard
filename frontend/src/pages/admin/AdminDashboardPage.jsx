@@ -32,9 +32,9 @@ function ClassProgressDonut({ submitted, pending, overdue, percentage }) {
   const segments =
     total > 0
       ? [
-          { key: 'submitted', value: submitted, color: '#16A34A' },
-          { key: 'pending', value: pending, color: '#D97706' },
-          { key: 'overdue', value: overdue, color: '#DC2626' },
+          { key: 'submitted', value: submitted, color: 'var(--color-status-submitted-dot)' },
+          { key: 'pending', value: pending, color: 'var(--color-status-pending-dot)' },
+          { key: 'overdue', value: overdue, color: 'var(--color-status-overdue-dot)' },
         ]
       : []
 

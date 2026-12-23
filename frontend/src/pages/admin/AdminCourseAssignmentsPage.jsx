@@ -2,20 +2,25 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  BarChart3,
   Calendar,
   ExternalLink,
   Pencil,
   Plus,
-  UserRound,
-  Users,
 } from 'lucide-react'
 import { OneDriveIcon } from '@/assets/icons'
 import {
   AdminEmptyState,
   CourseAssignmentModal,
+  SubmissionMonitoringModal,
 } from '@/components/admin'
-import { DriveLinkCard, ModalShell } from '@/components/common'
-import { useAssignments, useAuth, useCourses, useToast } from '@/hooks'
+import {
+  DriveLinkCard,
+  ModalShell,
+  SubmissionTypeBadge,
+} from '@/components/common'
+import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
+import { buildProfessorAssignmentMonitoring } from '@/utils/adminUtils'
 import {
   formatDueDateTime,
   isDeadlinePast,
@@ -23,40 +28,18 @@ import {
 } from '@/utils/assignmentUtils'
 import { ROUTES, SUBMISSION_TYPES } from '@/utils/constants'
 
-function SubmissionTypeBadge({ type }) {
-  const isGroup = type === SUBMISSION_TYPES.GROUP
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-        isGroup
-          ? 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
-          : 'border-brand-sage-border bg-brand-sage-soft text-brand-pine'
-      }`}
-    >
-      {isGroup ? (
-        <Users className="h-3 w-3" aria-hidden="true" />
-      ) : (
-        <UserRound className="h-3 w-3" aria-hidden="true" />
-      )}
-      {isGroup ? 'Group' : 'Individual'}
-    </span>
-  )
-}
-
 function DeadlineStatusBadge({ dueDate }) {
   const overdue = isDeadlinePast(dueDate)
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-        overdue
-          ? 'border-status-overdue-border bg-status-overdue-bg text-status-overdue-text'
-          : 'border-status-pending-border bg-status-pending-bg text-status-pending-text'
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${overdue
+        ? 'border-status-overdue-border bg-status-overdue-bg text-status-overdue-text'
+        : 'border-status-pending-border bg-status-pending-bg text-status-pending-text'
+        }`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          overdue ? 'bg-status-overdue-dot' : 'bg-status-pending-dot'
-        }`}
+        className={`h-1.5 w-1.5 rounded-full ${overdue ? 'bg-status-overdue-dot' : 'bg-status-pending-dot'
+          }`}
       />
       {overdue ? 'Overdue' : 'Upcoming'}
     </span>
@@ -71,8 +54,14 @@ export function AdminCourseAssignmentsPage() {
   const { courseId } = useParams()
   const { currentUser } = useAuth()
   const { getCourseById } = useCourses()
-  const { getAssignmentsForAdmin, createAssignment, updateAssignment } =
-    useAssignments()
+  const {
+    usersById,
+    submissionsByKey,
+    getAssignmentsForAdmin,
+    createAssignment,
+    updateAssignment,
+  } = useAssignments()
+  const { groups } = useGroups()
   const { showToast } = useToast()
 
   const [formState, setFormState] = useState({
@@ -81,6 +70,7 @@ export function AdminCourseAssignmentsPage() {
     assignment: null,
   })
   const [detailAssignmentId, setDetailAssignmentId] = useState(null)
+  const [monitorAssignmentId, setMonitorAssignmentId] = useState(null)
 
   const course = getCourseById(courseId)
   const isOwner = Boolean(course && course.instructorId === currentUser?.id)
@@ -102,6 +92,26 @@ export function AdminCourseAssignmentsPage() {
         ? courseAssignments.find((item) => item.id === detailAssignmentId) ?? null
         : null,
     [courseAssignments, detailAssignmentId],
+  )
+
+  const monitoringByAssignmentId = useMemo(() => {
+    const map = {}
+    for (const item of courseAssignments) {
+      map[item.id] = buildProfessorAssignmentMonitoring(item, {
+        groups,
+        usersById,
+        submissionsByKey,
+      })
+    }
+    return map
+  }, [courseAssignments, groups, usersById, submissionsByKey])
+
+  const monitorAssignment = useMemo(
+    () =>
+      monitorAssignmentId
+        ? courseAssignments.find((item) => item.id === monitorAssignmentId) ?? null
+        : null,
+    [courseAssignments, monitorAssignmentId],
   )
 
   if (!isOwner) {
@@ -219,10 +229,25 @@ export function AdminCourseAssignmentsPage() {
         <div className="space-y-3">
           {courseAssignments.map((assignment) => {
             const hasOneDrive = isValidOneDriveUrl(assignment.oneDriveLink)
+            const monitoring = monitoringByAssignmentId[assignment.id]
+            const isGroup = assignment.submissionType === SUBMISSION_TYPES.GROUP
+            const hasOverduePending =
+              isDeadlinePast(assignment.dueDate) && monitoring.pendingCount > 0
+            const unitLabel = isGroup
+              ? monitoring.total === 1
+                ? 'group'
+                : 'groups'
+              : monitoring.total === 1
+                ? 'student'
+                : 'students'
             return (
               <article
                 key={assignment.id}
-                className="je-card flex flex-col gap-4 p-5 transition-colors hover:border-brand-pine/45 sm:flex-row sm:items-center sm:justify-between"
+                className={`je-card flex flex-col gap-4 p-5 transition-colors sm:flex-row sm:items-start sm:justify-between ${
+                  hasOverduePending
+                    ? 'border-status-overdue-border hover:border-status-overdue-dot/70'
+                    : 'hover:border-brand-pine/45'
+                }`}
               >
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -230,22 +255,26 @@ export function AdminCourseAssignmentsPage() {
                     <DeadlineStatusBadge dueDate={assignment.dueDate} />
                   </div>
 
-                  <h2 className="text-base font-semibold text-text-ink">
+                  <h2 className="text-base font-semibold break-words text-text-ink">
                     <button
                       type="button"
                       onClick={() => setDetailAssignmentId(assignment.id)}
-                      className="text-left transition-colors hover:text-brand-pine"
+                      className="text-left break-words transition-colors hover:text-brand-pine"
                     >
                       {assignment.title}
                     </button>
                   </h2>
 
-                  <p className="line-clamp-2 text-xs leading-relaxed text-text-umber">
+                  <p className="line-clamp-2 text-xs leading-relaxed break-words text-text-umber">
                     {assignment.description}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-text-ash">
-                    <span className="font-tabular inline-flex items-center gap-1.5">
+                    <span
+                      className={`font-tabular inline-flex items-center gap-1.5 ${
+                        hasOverduePending ? 'font-semibold text-status-overdue-text' : ''
+                      }`}
+                    >
                       <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                       Due {formatDueDateTime(assignment.dueDate)}
                     </span>
@@ -263,9 +292,51 @@ export function AdminCourseAssignmentsPage() {
                       </a>
                     )}
                   </div>
+
+                  {/* Inline Submission Monitoring Progress Bar */}
+                  <div className="space-y-1.5 border-t border-border-sand pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-text-ink">
+                        <span className="font-tabular font-semibold">
+                          {monitoring.submittedCount} / {monitoring.total}
+                        </span>{' '}
+                        {unitLabel} submitted
+                      </span>
+                      <span className="font-tabular text-[11px] text-text-ash">
+                        {monitoring.pendingCount} pending · {monitoring.percentage}%
+                      </span>
+                    </div>
+                    <div
+                      className="h-2 w-full overflow-hidden rounded-full bg-surface-linen"
+                      role="progressbar"
+                      aria-valuenow={monitoring.percentage}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${assignment.title} submission progress`}
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          monitoring.percentage === 100 && monitoring.total > 0
+                            ? 'bg-status-submitted-dot'
+                            : hasOverduePending
+                              ? 'bg-accent-terracotta'
+                              : 'bg-brand-pine'
+                        }`}
+                        style={{ width: `${monitoring.percentage}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end lg:flex-row">
+                <div className="grid shrink-0 grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:flex sm:w-[158px] sm:flex-col">
+                  <button
+                    type="button"
+                    onClick={() => setMonitorAssignmentId(assignment.id)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-brand-pine px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Monitor Progress
+                  </button>
                   <button
                     type="button"
                     onClick={() => setDetailAssignmentId(assignment.id)}
@@ -278,7 +349,7 @@ export function AdminCourseAssignmentsPage() {
                     onClick={() =>
                       setFormState({ open: true, mode: 'edit', assignment })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-canvas-ivory px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:border-brand-pine/50 hover:text-brand-pine"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-canvas-ivory px-3.5 py-2 text-xs font-semibold text-text-ink transition-colors hover:border-brand-pine/50 hover:text-brand-pine"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Edit
@@ -379,6 +450,16 @@ export function AdminCourseAssignmentsPage() {
           </div>
         )}
       </ModalShell>
+
+      <SubmissionMonitoringModal
+        isOpen={Boolean(monitorAssignment)}
+        assignment={monitorAssignment}
+        monitoring={
+          monitorAssignment ? monitoringByAssignmentId[monitorAssignment.id] : null
+        }
+        courseLabel={`${course.code} · ${course.title}`}
+        onClose={() => setMonitorAssignmentId(null)}
+      />
 
       <CourseAssignmentModal
         isOpen={formState.open}

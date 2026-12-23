@@ -114,7 +114,7 @@ export function RegisterPage() {
       >
         {/* Left Editorial Brand Panel */}
         <section
-          className={`relative flex flex-col justify-between p-8 sm:p-10 ${
+          className={`relative flex flex-col justify-between p-6 sm:p-10 ${
             isProfessor
               ? 'bg-brand-spruce text-[#FAF9F6]'
               : 'bg-brand-sage-soft text-text-ink'
@@ -126,7 +126,7 @@ export function RegisterPage() {
             <Logo variant={isProfessor ? 'dark' : 'light'} />
           </div>
 
-          <div className="relative z-10 my-10">
+          <div className="relative z-10 my-6 sm:my-10">
             <span
               className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] uppercase ${
                 isProfessor

@@ -22,7 +22,7 @@ export function CourseCard({ course, variant = 'student', to = null }) {
           </span>
         </div>
 
-        <h3 className="text-sm leading-snug font-semibold text-text-ink group-hover:text-brand-pine">
+        <h3 className="min-w-0 text-sm leading-snug font-semibold break-words text-text-ink group-hover:text-brand-pine">
           {course.title}
         </h3>
       </div>
@@ -70,7 +70,7 @@ export function CourseCard({ course, variant = 'student', to = null }) {
     return (
       <Link
         to={to}
-        className="je-card group flex h-full flex-col justify-between gap-4 p-5 transition-colors hover:border-brand-pine/55 focus-visible:border-brand-pine"
+        className="je-card group flex h-full min-w-0 flex-col justify-between gap-4 p-5 transition-colors hover:border-brand-pine/55 focus-visible:border-brand-pine"
       >
         {cardBody}
       </Link>
@@ -78,7 +78,7 @@ export function CourseCard({ course, variant = 'student', to = null }) {
   }
 
   return (
-    <article className="je-card group flex h-full flex-col justify-between gap-4 p-5 transition-colors hover:border-brand-pine/45">
+    <article className="je-card group flex h-full min-w-0 flex-col justify-between gap-4 p-5 transition-colors hover:border-brand-pine/45">
       {cardBody}
     </article>
   )

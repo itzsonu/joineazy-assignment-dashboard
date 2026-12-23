@@ -11,15 +11,16 @@ import {
   Lock,
   Plus,
   Receipt,
-  UserRound,
   Users,
 } from 'lucide-react'
 import { OneDriveIcon } from '@/assets/icons'
 import {
   Avatar,
   DriveLinkCard,
+  DriveLinkPill,
   ModalShell,
   StatusBadge,
+  SubmissionTypeBadge,
 } from '@/components/common'
 import {
   CreateGroupModal,
@@ -38,26 +39,6 @@ import {
   ROUTES,
   SUBMISSION_TYPES,
 } from '@/utils/constants'
-
-function SubmissionTypeBadge({ type }) {
-  const isGroup = type === SUBMISSION_TYPES.GROUP
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-        isGroup
-          ? 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
-          : 'border-brand-sage-border bg-brand-sage-soft text-brand-pine'
-      }`}
-    >
-      {isGroup ? (
-        <Users className="h-3 w-3" aria-hidden="true" />
-      ) : (
-        <UserRound className="h-3 w-3" aria-hidden="true" />
-      )}
-      {isGroup ? 'Group' : 'Individual'}
-    </span>
-  )
-}
 
 /**
  * Student course-specific assignments page:
@@ -466,17 +447,17 @@ export function StudentCourseAssignmentsPage() {
                       />
                     </div>
 
-                    <h2 className="text-base font-semibold text-text-ink">
+                    <h2 className="text-base font-semibold break-words text-text-ink">
                       <button
                         type="button"
                         onClick={() => setDetailId(assignment.id)}
-                        className="text-left transition-colors hover:text-brand-pine"
+                        className="text-left break-words transition-colors hover:text-brand-pine"
                       >
                         {assignment.title}
                       </button>
                     </h2>
 
-                    <p className="line-clamp-2 text-xs leading-relaxed text-text-umber">
+                    <p className="line-clamp-2 text-xs leading-relaxed break-words text-text-umber">
                       {assignment.description}
                     </p>
 
@@ -503,6 +484,10 @@ export function StudentCourseAssignmentsPage() {
                           OneDrive
                           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                         </a>
+                      )}
+
+                      {assignment.driveLinks?.length > 0 && (
+                        <DriveLinkPill count={assignment.driveLinks.length} />
                       )}
                     </div>
 
@@ -579,7 +564,7 @@ export function StudentCourseAssignmentsPage() {
                     )}
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
+                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap lg:w-[172px] lg:flex-col">
                     <button
                       type="button"
                       onClick={() => setDetailId(assignment.id)}

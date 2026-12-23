@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Calendar, CheckCircle2, Clock3, Crown, UserRound, Users } from 'lucide-react'
-import { ModalShell } from '@/components/common'
+import { Calendar, CheckCircle2, Clock3, Crown } from 'lucide-react'
+import { ModalShell, SubmissionTypeBadge } from '@/components/common'
 import { formatDueDateTime, formatTimestamp } from '@/utils/assignmentUtils'
 import { SUBMISSION_TYPES } from '@/utils/constants'
 
@@ -45,20 +45,7 @@ export function SubmissionMonitoringModal({
       maxWidthClass="max-w-[640px]"
       headerSlot={
         <div className="mb-2.5 flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-              isGroup
-                ? 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
-                : 'border-brand-sage-border bg-brand-sage-soft text-brand-pine'
-            }`}
-          >
-            {isGroup ? (
-              <Users className="h-3 w-3" aria-hidden="true" />
-            ) : (
-              <UserRound className="h-3 w-3" aria-hidden="true" />
-            )}
-            {isGroup ? 'Group' : 'Individual'}
-          </span>
+          <SubmissionTypeBadge type={monitoring.mode} />
         </div>
       }
       footer={
@@ -100,11 +87,10 @@ export function SubmissionMonitoringModal({
             aria-label="Assignment submission progress"
           >
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                monitoring.percentage === 100 && monitoring.total > 0
-                  ? 'bg-status-submitted-dot'
-                  : 'bg-brand-pine'
-              }`}
+              className={`h-full rounded-full transition-all duration-300 ${monitoring.percentage === 100 && monitoring.total > 0
+                ? 'bg-status-submitted-dot'
+                : 'bg-brand-pine'
+                }`}
               style={{ width: `${monitoring.percentage}%` }}
             />
           </div>
@@ -163,17 +149,15 @@ export function SubmissionMonitoringModal({
                   role="tab"
                   aria-selected={activeTab === tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                    activeTab === tab.key
-                      ? 'border-brand-spruce bg-brand-spruce text-white'
-                      : 'border-border-sand bg-surface-white text-text-umber hover:bg-canvas-ivory'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${activeTab === tab.key
+                    ? 'border-brand-spruce bg-brand-spruce text-white'
+                    : 'border-border-sand bg-surface-white text-text-umber hover:bg-canvas-ivory'
+                    }`}
                 >
                   {tab.label}
                   <span
-                    className={`font-tabular text-[11px] ${
-                      activeTab === tab.key ? 'text-white/80' : 'text-text-ash'
-                    }`}
+                    className={`font-tabular text-[11px] ${activeTab === tab.key ? 'text-white/80' : 'text-text-ash'
+                      }`}
                   >
                     {tab.count}
                   </span>
@@ -201,15 +185,15 @@ export function SubmissionMonitoringModal({
                         className="rounded-[10px] border border-status-submitted-border bg-surface-white px-3.5 py-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-text-ink">{entry.name}</p>
+                          <div className="min-w-0 flex-1 break-words">
+                            <p className="font-semibold break-words text-text-ink">{entry.name}</p>
                             {isGroup && (
                               <>
                                 <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
                                   <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                                   Leader: {entry.leaderName}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-text-ash">
+                                <p className="mt-0.5 break-words text-[11px] text-text-ash">
                                   Members: {entry.memberNames.join(', ')}
                                 </p>
                               </>
@@ -259,22 +243,21 @@ export function SubmissionMonitoringModal({
                     {monitoring.pending.map((entry) => (
                       <li
                         key={entry.id}
-                        className={`rounded-[10px] border bg-surface-white px-3.5 py-3 text-xs ${
-                          entry.isOverdue
-                            ? 'border-status-overdue-border'
-                            : 'border-border-sand'
-                        }`}
+                        className={`rounded-[10px] border bg-surface-white px-3.5 py-3 text-xs ${entry.isOverdue
+                          ? 'border-status-overdue-border'
+                          : 'border-border-sand'
+                          }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-text-ink">{entry.name}</p>
+                          <div className="min-w-0 flex-1 break-words">
+                            <p className="font-semibold break-words text-text-ink">{entry.name}</p>
                             {isGroup ? (
                               <>
                                 <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
                                   <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                                   Leader: {entry.leaderName}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-text-ash">
+                                <p className="mt-0.5 break-words text-[11px] text-text-ash">
                                   Members: {entry.memberNames.join(', ')}
                                 </p>
                                 <p className="mt-1 text-[11px] text-text-umber">

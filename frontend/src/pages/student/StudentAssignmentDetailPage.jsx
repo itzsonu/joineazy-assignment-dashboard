@@ -12,7 +12,12 @@ import {
   Receipt,
   UserRound,
 } from 'lucide-react'
-import { DriveLinkCard, ModalShell, StatusBadge } from '@/components/common'
+import {
+  DriveLinkCard,
+  ModalShell,
+  StatusBadge,
+  SubmissionTypeBadge,
+} from '@/components/common'
 import {
   StudentEmptyState,
   SubmissionFlowModal,
@@ -167,6 +172,7 @@ export function StudentAssignmentDetailPage() {
                 status={badgeStatus}
                 suffix={badgeLate ? '(Late)' : ''}
               />
+              <SubmissionTypeBadge type={assignment.submissionType} />
             </div>
 
             <h1 className="je-heading-editorial mt-3 text-2xl leading-tight sm:text-3xl">

@@ -1101,3 +1101,119 @@ describe('Group Submission Acknowledgement', () => {
     assert.equal(lateAck.submission.isLate, true)
   })
 })
+
+describe('Professor Submission Monitoring', () => {
+  it('computes Individual counts, percentage, and Late status strictly from assignedStudentIds', () => {
+    const assignment = {
+      id: 'MON-IND',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Individual Audit',
+      dueDate: '2026-12-23T12:00:00+05:30',
+      submissionType: 'individual',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    }
+    const submissionsByKey = {
+      'MON-IND::ST-2026-01': {
+        submissionId: 'SUB-1',
+        assignmentId: 'MON-IND',
+        studentId: 'ST-2026-01',
+        submittedAt: '2026-12-23T11:00:00+05:30',
+        isLate: false,
+      },
+      'MON-IND::ST-2026-02': {
+        submissionId: 'SUB-2',
+        assignmentId: 'MON-IND',
+        studentId: 'ST-2026-02',
+        submittedAt: '2026-12-23T14:00:00+05:30',
+        isLate: true,
+      },
+      // Unassigned student submission must not affect totals.
+      'MON-IND::ST-2026-05': {
+        submissionId: 'SUB-5',
+        assignmentId: 'MON-IND',
+        studentId: 'ST-2026-05',
+        submittedAt: '2026-12-23T10:00:00+05:30',
+        isLate: false,
+      },
+    }
+    const mon = adminUtils.buildProfessorAssignmentMonitoring(assignment, {
+      groups: [],
+      usersById,
+      submissionsByKey,
+      nowMs: new Date('2026-12-23T13:00:00+05:30').getTime(),
+    })
+
+    assert.equal(mon.mode, 'individual')
+    assert.equal(mon.total, 3)
+    assert.equal(mon.submittedCount, 2)
+    assert.equal(mon.pendingCount, 1)
+    assert.equal(mon.percentage, 67)
+    assert.equal(mon.submitted.find((s) => s.studentId === 'ST-2026-02').timingLabel, 'Late')
+    assert.equal(mon.submitted.find((s) => s.studentId === 'ST-2026-01').timingLabel, 'On-time')
+    assert.equal(mon.pending[0].studentId, 'ST-2026-03')
+  })
+
+  it('computes Group counts excluding unrelated and cross-course groups, and flags Late status', () => {
+    const assignment = {
+      id: 'MON-GRP',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Group Raft',
+      dueDate: '2026-12-23T12:00:00+05:30',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    }
+    const groups = [
+      { id: 'g1', courseId: 'course-cs-401', name: 'Alpha', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01', 'ST-2026-02'] },
+      { id: 'g2', courseId: 'course-cs-401', name: 'Beta', leaderId: 'ST-2026-03', memberIds: ['ST-2026-03'] },
+      // Unrelated group in same course (no assigned students).
+      { id: 'g3', courseId: 'course-cs-401', name: 'Unrelated', leaderId: 'ST-2026-05', memberIds: ['ST-2026-05'] },
+      // Group in another course.
+      { id: 'g4', courseId: 'course-se-310', name: 'OtherCourse', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01'] },
+    ]
+    const submissionsByKey = {
+      'MON-GRP::group::g1': {
+        submissionId: 'SUB-G1',
+        assignmentId: 'MON-GRP',
+        groupId: 'g1',
+        submittedBy: 'ST-2026-01',
+        submittedAt: '2026-12-23T13:30:00+05:30',
+        isLate: true,
+      },
+    }
+    const mon = adminUtils.buildProfessorAssignmentMonitoring(assignment, {
+      groups,
+      usersById,
+      submissionsByKey,
+      nowMs: new Date('2026-12-23T14:00:00+05:30').getTime(),
+    })
+
+    assert.equal(mon.mode, 'group')
+    assert.equal(mon.total, 2)
+    assert.equal(mon.submittedCount, 1)
+    assert.equal(mon.pendingCount, 1)
+    assert.equal(mon.percentage, 50)
+    assert.equal(mon.submitted[0].name, 'Alpha')
+    assert.equal(mon.submitted[0].timingLabel, 'Late')
+    assert.equal(mon.pending[0].name, 'Beta')
+  })
+
+  it('handles empty Individual/Group assignments without division-by-zero and respects Professor ownership', () => {
+    const emptyInd = adminUtils.buildProfessorAssignmentMonitoring(
+      { id: 'E1', submissionType: 'individual', assignedStudentIds: [], dueDate: '2027-01-01T00:00:00Z' },
+      { groups: [], usersById, submissionsByKey: {} },
+    )
+    const emptyGrp = adminUtils.buildProfessorAssignmentMonitoring(
+      { id: 'E2', courseId: 'course-cs-401', submissionType: 'group', assignedStudentIds: ['ST-2026-01'], dueDate: '2027-01-01T00:00:00Z' },
+      { groups: [], usersById, submissionsByKey: {} },
+    )
+    assert.equal(emptyInd.percentage, 0)
+    assert.equal(emptyGrp.percentage, 0)
+
+    const ad1Owned = adminUtils.resolveAdminAssignments(SEEDED_ASSIGNMENTS, {}, 'AD-01', usersById, REF_NOW)
+    const ad2Owned = adminUtils.resolveAdminAssignments(SEEDED_ASSIGNMENTS, {}, 'AD-02', usersById, REF_NOW)
+    assert.equal(ad1Owned.some((a) => a.instructorId === 'AD-02'), false)
+    assert.equal(ad2Owned.some((a) => a.instructorId === 'AD-01'), false)
+  })
+})

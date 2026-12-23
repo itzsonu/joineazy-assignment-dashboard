@@ -64,6 +64,31 @@ export function AdminStudentsPage() {
       .sort((a, b) => b.percentage - a.percentage)
   }, [rosterStats, query, filterMode])
 
+  function handleRemindStudent(row) {
+    const detail =
+      row.overdue > 0
+        ? `You have ${row.overdue} overdue ${
+            row.overdue === 1 ? 'assignment' : 'assignments'
+          } assigned by ${currentUser?.name}.`
+        : `You have ${row.pending} pending ${
+            row.pending === 1 ? 'assignment' : 'assignments'
+          } assigned by ${currentUser?.name}.`
+    sendNotifications({
+      recipientId: row.student.id,
+      senderId: currentUser?.id,
+      senderName: currentUser?.name,
+      title:
+        row.overdue > 0
+          ? 'Overdue Coursework Reminder'
+          : 'Coursework Reminder',
+      message: detail,
+    })
+    showToast({
+      variant: 'success',
+      message: `Reminder sent to ${row.student.name}`,
+    })
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -228,30 +253,7 @@ export function AdminStudentsPage() {
                       {row.overdue > 0 || row.pending > 0 ? (
                         <button
                           type="button"
-                          onClick={() => {
-                            const detail =
-                              row.overdue > 0
-                                ? `You have ${row.overdue} overdue ${
-                                    row.overdue === 1 ? 'assignment' : 'assignments'
-                                  } assigned by ${currentUser?.name}.`
-                                : `You have ${row.pending} pending ${
-                                    row.pending === 1 ? 'assignment' : 'assignments'
-                                  } assigned by ${currentUser?.name}.`
-                            sendNotifications({
-                              recipientId: row.student.id,
-                              senderId: currentUser?.id,
-                              senderName: currentUser?.name,
-                              title:
-                                row.overdue > 0
-                                  ? 'Overdue Coursework Reminder'
-                                  : 'Coursework Reminder',
-                              message: detail,
-                            })
-                            showToast({
-                              variant: 'success',
-                              message: `Reminder sent to ${row.student.name}`,
-                            })
-                          }}
+                          onClick={() => handleRemindStudent(row)}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-border-sand bg-surface-white px-3 py-1 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
                         >
                           <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
@@ -303,7 +305,7 @@ export function AdminStudentsPage() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-text-umber">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-umber">
                   <span>
                     <strong className="font-tabular">{row.submitted}</strong>/{row.assigned}{' '}
                     Submitted
@@ -314,6 +316,23 @@ export function AdminStudentsPage() {
                   <span className={row.overdue > 0 ? 'font-semibold text-status-overdue-text' : ''}>
                     <strong className="font-tabular">{row.overdue}</strong> Overdue
                   </span>
+                </div>
+
+                <div className="border-t border-border-sand pt-2.5">
+                  {row.overdue > 0 || row.pending > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRemindStudent(row)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[7px] border border-border-sand bg-surface-white px-3 py-1.5 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+                    >
+                      <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remind
+                    </button>
+                  ) : (
+                    <p className="text-center text-xs font-medium text-status-submitted-text">
+                      All assigned coursework complete
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
