@@ -358,6 +358,7 @@ export function AdminAssignmentMonitoringPage() {
                     senderId: currentUser?.id,
                     senderName: currentUser?.name,
                     assignmentId: assignment.id,
+                    assignmentTitle: assignment.title,
                     courseCode: assignment.courseCode,
                     title: 'Assignment Reminder',
                     message: `Reminder for ${assignment.title} (due ${formatDueDate(

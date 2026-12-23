@@ -2182,4 +2182,19 @@ describe('Complete Notification Workflow', () => {
     )
     assert.equal(monitorSource.split('row.statusNote').length - 1 >= 2, true)
   })
+
+  it('computes sendNotifications synchronously outside React state updaters to avoid returning [] in React 19', () => {
+    const ctxSource = fs.readFileSync(
+      path.join(ROOT, 'src/context/NotificationContext.jsx'),
+      'utf8',
+    )
+    assert.ok(ctxSource.includes('notificationsRef.current'))
+    assert.equal(
+      ctxSource.includes('created = filterDuplicateNotifications(candidateEntries, prev)'),
+      false,
+    )
+    assert.ok(
+      ctxSource.includes('const created = filterDuplicateNotifications(candidateEntries, current)'),
+    )
+  })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   loadNotifications,
   saveNotifications,
@@ -16,12 +16,20 @@ function makeNotificationId() {
 
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState(() => loadNotifications())
+  const notificationsRef = useRef(notifications)
+
+  // Keep ref synchronized with React state across renders & updates.
+  useEffect(() => {
+    notificationsRef.current = notifications
+  }, [notifications])
 
   // Keep notifications synchronized across open browser tabs.
   useEffect(() => {
     function handleStorage(event) {
       if (event.key === STORAGE_KEYS.NOTIFICATIONS) {
-        setNotifications(loadNotifications())
+        const fresh = loadNotifications()
+        notificationsRef.current = fresh
+        setNotifications(fresh)
       }
     }
     window.addEventListener('storage', handleStorage)
@@ -51,17 +59,18 @@ export function NotificationProvider({ children }) {
 
     if (candidateEntries.length === 0) return []
 
-    // Synchronously compute against persisted state so back-to-back calls /
-    // React StrictMode double-effects cannot insert duplicate dedupeKeys.
-    let created = []
-    setNotifications((prev) => {
-      created = filterDuplicateNotifications(candidateEntries, prev)
-      if (created.length === 0) return prev
-      const next = [...created, ...prev]
-      saveNotifications(next)
-      return next
-    })
+    // Compute and persist synchronously against the latest ref so:
+    // 1. React 19 concurrent batching never makes this return `[]`.
+    // 2. Back-to-back calls / StrictMode double-effects deduplicate cleanly.
+    // 3. `localStorage.setItem` never runs inside a state updater callback.
+    const current = notificationsRef.current
+    const created = filterDuplicateNotifications(candidateEntries, current)
+    if (created.length === 0) return []
 
+    const next = [...created, ...current]
+    notificationsRef.current = next
+    saveNotifications(next)
+    setNotifications(next)
     return created
   }, [])
 
@@ -79,38 +88,40 @@ export function NotificationProvider({ children }) {
   )
 
   const markAsRead = useCallback((notificationId, userId) => {
-    setNotifications((prev) => {
-      let changed = false
-      const next = prev.map((item) => {
-        if (
-          item.id === notificationId &&
-          item.recipientId === userId &&
-          !item.read
-        ) {
-          changed = true
-          return { ...item, read: true }
-        }
-        return item
-      })
-      if (changed) saveNotifications(next)
-      return changed ? next : prev
+    const current = notificationsRef.current
+    let changed = false
+    const next = current.map((item) => {
+      if (
+        item.id === notificationId &&
+        item.recipientId === userId &&
+        !item.read
+      ) {
+        changed = true
+        return { ...item, read: true }
+      }
+      return item
     })
+    if (!changed) return
+    notificationsRef.current = next
+    saveNotifications(next)
+    setNotifications(next)
   }, [])
 
   const markAllAsRead = useCallback((userId) => {
     if (!userId) return
-    setNotifications((prev) => {
-      let changed = false
-      const next = prev.map((item) => {
-        if (item.recipientId === userId && !item.read) {
-          changed = true
-          return { ...item, read: true }
-        }
-        return item
-      })
-      if (changed) saveNotifications(next)
-      return changed ? next : prev
+    const current = notificationsRef.current
+    let changed = false
+    const next = current.map((item) => {
+      if (item.recipientId === userId && !item.read) {
+        changed = true
+        return { ...item, read: true }
+      }
+      return item
     })
+    if (!changed) return
+    notificationsRef.current = next
+    saveNotifications(next)
+    setNotifications(next)
   }, [])
 
   const value = useMemo(

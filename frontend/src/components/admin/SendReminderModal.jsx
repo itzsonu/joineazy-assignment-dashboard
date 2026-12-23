@@ -55,14 +55,18 @@ export function SendReminderModal({
     [audience],
   )
 
+  const assignmentId = assignment?.id ?? null
+
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && assignmentId) {
       setScope(pendingAudience.length > 0 ? 'pending' : 'all')
       setSelectedIds(pendingAudience.map((entry) => entry.studentId))
       setCustomMessage('')
       setError('')
     }
-  }, [isOpen, pendingAudience])
+    // Reset only when modal opens or targets a different assignment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, assignmentId])
 
   if (!assignment) return null
 
