@@ -3,6 +3,7 @@ import { ProtectedRoute, PublicOnlyRoute } from '@/components/common'
 import {
   AssignmentProvider,
   AuthProvider,
+  CourseProvider,
   NotificationProvider,
   ThemeProvider,
   ToastProvider,
@@ -12,10 +13,11 @@ import { AdminLayout, StudentLayout } from '@/layouts'
 import {
   AdminAssignmentMonitoringPage,
   AdminAssignmentsPage,
+  AdminCourseAssignmentsPage,
   AdminDashboardPage,
   AdminStudentsPage,
 } from '@/pages/admin'
-import { LoginPage } from '@/pages/auth'
+import { LoginPage, RegisterPage } from '@/pages/auth'
 import {
   StudentArchivePage,
   StudentAssignmentDetailPage,
@@ -39,9 +41,10 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
 
-      {/* Public Authentication Route */}
+      {/* Public Authentication Routes */}
       <Route element={<PublicOnlyRoute />}>
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
       </Route>
 
       {/* Protected Student Portal */}
@@ -72,6 +75,10 @@ function AppRoutes() {
         <Route element={<AdminLayout />}>
           <Route path={ROUTES.ADMIN_HOME} element={<AdminDashboardPage />} />
           <Route
+            path={ROUTES.ADMIN_COURSE_ASSIGNMENTS}
+            element={<AdminCourseAssignmentsPage />}
+          />
+          <Route
             path={ROUTES.ADMIN_ASSIGNMENTS}
             element={<AdminAssignmentsPage />}
           />
@@ -99,11 +106,13 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <AssignmentProvider>
-            <NotificationProvider>
-              <ToastProvider>
-                <AppRoutes />
-              </ToastProvider>
-            </NotificationProvider>
+            <CourseProvider>
+              <NotificationProvider>
+                <ToastProvider>
+                  <AppRoutes />
+                </ToastProvider>
+              </NotificationProvider>
+            </CourseProvider>
           </AssignmentProvider>
         </AuthProvider>
       </ThemeProvider>

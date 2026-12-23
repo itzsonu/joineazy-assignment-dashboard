@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { SEEDED_USERS, STUDENT_USERS } from '@/data'
+import { useAuth } from '@/hooks/useAuth'
+import { getAllUsers } from '@/services/authService'
 import {
   loadAssignmentsList,
   saveAssignmentsList,
@@ -8,7 +9,7 @@ import {
   loadSubmissionsMap,
   saveSubmissionsMap,
 } from '@/services/submissionService'
-import { STORAGE_KEYS } from '@/utils/constants'
+import { ROLES, STORAGE_KEYS } from '@/utils/constants'
 import {
   generateAssignmentId,
   resolveAdminAssignments,
@@ -20,20 +21,30 @@ import {
 } from '@/utils/assignmentUtils'
 import { AssignmentContext } from './assignmentContextValue.js'
 
-const USERS_BY_ID = Object.freeze(
-  SEEDED_USERS.reduce((acc, user) => {
+function buildUsersById(users) {
+  return users.reduce((acc, user) => {
     acc[user.id] = user
     return acc
-  }, {}),
-)
+  }, {})
+}
 
 export function AssignmentProvider({ children }) {
+  const { currentUser } = useAuth()
+  const [allUsers, setAllUsers] = useState(() => getAllUsers())
   const [assignments, setAssignments] = useState(() => loadAssignmentsList())
   const [submissionsByKey, setSubmissionsByKey] = useState(() => loadSubmissionsMap())
 
-  // Keep open browser tabs synchronized across both assignments & submissions.
+  // Refresh dynamic user registry whenever auth changes in this tab (e.g. signup).
+  useEffect(() => {
+    setAllUsers(getAllUsers())
+  }, [currentUser?.id])
+
+  // Keep open browser tabs synchronized across users, assignments & submissions.
   useEffect(() => {
     function handleStorage(event) {
+      if (event.key === STORAGE_KEYS.USERS) {
+        setAllUsers(getAllUsers())
+      }
       if (event.key === STORAGE_KEYS.ASSIGNMENTS) {
         setAssignments(loadAssignmentsList())
       }
@@ -45,6 +56,17 @@ export function AssignmentProvider({ children }) {
     return () => window.removeEventListener('storage', handleStorage)
   }, [])
 
+  const usersById = useMemo(() => buildUsersById(allUsers), [allUsers])
+  const students = useMemo(
+    () => allUsers.filter((user) => user.role === ROLES.STUDENT),
+    [allUsers],
+  )
+
+  const attachCourseIds = useCallback((migratedAssignments) => {
+    saveAssignmentsList(migratedAssignments)
+    setAssignments(migratedAssignments)
+  }, [])
+
   // --- Student selectors (strictly scoped to assigned studentId) ---
   const getAssignmentsForStudent = useCallback(
     (studentId) =>
@@ -52,9 +74,9 @@ export function AssignmentProvider({ children }) {
         assignments,
         submissionsByKey,
         studentId,
-        USERS_BY_ID,
+        usersById,
       ),
-    [assignments, submissionsByKey],
+    [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForStudent = useCallback(
@@ -63,11 +85,11 @@ export function AssignmentProvider({ children }) {
         assignments,
         submissionsByKey,
         studentId,
-        USERS_BY_ID,
+        usersById,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },
-    [assignments, submissionsByKey],
+    [assignments, submissionsByKey, usersById],
   )
 
   // --- Admin selectors (strictly scoped to creator instructorId) ---
@@ -77,9 +99,9 @@ export function AssignmentProvider({ children }) {
         assignments,
         submissionsByKey,
         adminId,
-        USERS_BY_ID,
+        usersById,
       ),
-    [assignments, submissionsByKey],
+    [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForAdmin = useCallback(
@@ -88,11 +110,11 @@ export function AssignmentProvider({ children }) {
         assignments,
         submissionsByKey,
         adminId,
-        USERS_BY_ID,
+        usersById,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },
-    [assignments, submissionsByKey],
+    [assignments, submissionsByKey, usersById],
   )
 
   // --- Student submission action ---
@@ -142,11 +164,15 @@ export function AssignmentProvider({ children }) {
   // --- Admin CRUD actions (strict creator ownership enforced) ---
   const createAssignment = useCallback(
     ({ adminId, payload }) => {
-      if (!adminId || USERS_BY_ID[adminId]?.role !== 'admin') {
+      if (!adminId || usersById[adminId]?.role !== ROLES.ADMIN) {
         return { ok: false, error: 'Only faculty administrators can create assignments.' }
       }
 
-      const normalizedLinks = (payload.driveLinks ?? []).map((link) => ({
+      const normalizedLinks = (payload.driveLinks ?? []).map((link, index) => ({
+        id:
+          typeof link.id === 'string' && link.id
+            ? link.id
+            : `link-${payload.courseCode ?? 'asgn'}-${index}`,
         label: link.label.trim(),
         url: link.isDemoPlaceholder ? null : link.url.trim(),
         isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
@@ -154,6 +180,7 @@ export function AssignmentProvider({ children }) {
 
       const newAssignment = {
         id: generateAssignmentId(payload.courseCode, assignments),
+        ...(payload.courseId ? { courseId: payload.courseId } : {}),
         courseCode: payload.courseCode.trim().toUpperCase(),
         title: payload.title.trim(),
         description: payload.description.trim(),
@@ -162,8 +189,11 @@ export function AssignmentProvider({ children }) {
           : [],
         instructorId: adminId,
         dueDate: new Date(payload.dueDate).toISOString(),
-        assignedStudentIds: [...new Set(payload.assignedStudentIds)],
+        assignedStudentIds: [...new Set(payload.assignedStudentIds ?? [])],
         driveLinks: normalizedLinks,
+        oneDriveLink:
+          typeof payload.oneDriveLink === 'string' ? payload.oneDriveLink.trim() : '',
+        submissionType: payload.submissionType === 'group' ? 'group' : 'individual',
       }
 
       const nextAssignments = [...assignments, newAssignment]
@@ -171,7 +201,7 @@ export function AssignmentProvider({ children }) {
       setAssignments(nextAssignments)
       return { ok: true, assignment: newAssignment }
     },
-    [assignments],
+    [assignments, usersById],
   )
 
   const updateAssignment = useCallback(
@@ -187,24 +217,41 @@ export function AssignmentProvider({ children }) {
         }
       }
 
-      const normalizedLinks = (payload.driveLinks ?? []).map((link) => ({
-        label: link.label.trim(),
-        url: link.isDemoPlaceholder ? null : link.url.trim(),
-        isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
-      }))
+      const normalizedLinks = Array.isArray(payload.driveLinks)
+        ? payload.driveLinks.map((link, index) => ({
+            id:
+              typeof link.id === 'string' && link.id
+                ? link.id
+                : `link-${target.id}-${index}`,
+            label: link.label.trim(),
+            url: link.isDemoPlaceholder ? null : link.url.trim(),
+            isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
+          }))
+        : target.driveLinks ?? []
 
-      // Preserve existing submissions intact; update only assignment metadata & roster.
+      // Preserve existing ID, courseId, driveLinks (unless replaced), and submissions intact.
       const updated = {
         ...target,
-        courseCode: payload.courseCode.trim().toUpperCase(),
-        title: payload.title.trim(),
-        description: payload.description.trim(),
+        courseId: payload.courseId ?? target.courseId,
+        courseCode: (payload.courseCode ?? target.courseCode).trim().toUpperCase(),
+        title: (payload.title ?? target.title).trim(),
+        description: (payload.description ?? target.description).trim(),
         rubric: Array.isArray(payload.rubric)
           ? payload.rubric.filter((line) => line.trim()).map((line) => line.trim())
           : target.rubric ?? [],
-        dueDate: new Date(payload.dueDate).toISOString(),
-        assignedStudentIds: [...new Set(payload.assignedStudentIds)],
+        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : target.dueDate,
+        assignedStudentIds: Array.isArray(payload.assignedStudentIds)
+          ? [...new Set(payload.assignedStudentIds)]
+          : target.assignedStudentIds,
         driveLinks: normalizedLinks,
+        oneDriveLink:
+          payload.oneDriveLink !== undefined
+            ? String(payload.oneDriveLink).trim()
+            : target.oneDriveLink ?? '',
+        submissionType:
+          payload.submissionType === 'group' || payload.submissionType === 'individual'
+            ? payload.submissionType
+            : target.submissionType ?? 'individual',
       }
 
       const nextAssignments = assignments.map((item) =>
@@ -256,8 +303,9 @@ export function AssignmentProvider({ children }) {
     () => ({
       assignments,
       submissionsByKey,
-      usersById: USERS_BY_ID,
-      students: STUDENT_USERS,
+      usersById,
+      students,
+      attachCourseIds,
       getAssignmentsForStudent,
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,
@@ -270,6 +318,9 @@ export function AssignmentProvider({ children }) {
     [
       assignments,
       submissionsByKey,
+      usersById,
+      students,
+      attachCourseIds,
       getAssignmentsForStudent,
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,

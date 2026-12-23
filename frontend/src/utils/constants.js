@@ -7,20 +7,44 @@ export const ROLES = Object.freeze({
   ADMIN: 'admin',
 })
 
+export const ROLE_LABELS = Object.freeze({
+  [ROLES.STUDENT]: 'Student',
+  [ROLES.ADMIN]: 'Professor',
+})
+
+/**
+ * Maps user-facing role labels ("professor") to the canonical internal role ("admin").
+ */
+export function normalizeRole(role) {
+  const value = typeof role === 'string' ? role.trim().toLowerCase() : ''
+  if (value === ROLES.STUDENT) return ROLES.STUDENT
+  if (value === ROLES.ADMIN || value === 'professor') return ROLES.ADMIN
+  return null
+}
+
+export const SUBMISSION_TYPES = Object.freeze({
+  INDIVIDUAL: 'individual',
+  GROUP: 'group',
+})
+
 export const ROUTES = Object.freeze({
   LOGIN: '/login',
+  REGISTER: '/register',
   STUDENT_HOME: '/student/overview',
   STUDENT_ASSIGNMENTS: '/student/assignments',
   STUDENT_ARCHIVE: '/student/archive',
   STUDENT_DETAIL: '/student/assignments/:assignmentId',
   ADMIN_HOME: '/admin/dashboard',
+  ADMIN_COURSE_ASSIGNMENTS: '/admin/courses/:courseId/assignments',
   ADMIN_ASSIGNMENTS: '/admin/assignments',
   ADMIN_MONITORING: '/admin/assignments/:assignmentId',
   ADMIN_STUDENTS: '/admin/students',
 })
 
 export const STORAGE_KEYS = Object.freeze({
+  USERS: 'joineazy_users_v1',
   AUTH_SESSION: 'joineazy_auth_session_v1',
+  COURSES: 'joineazy_courses_v1',
   ASSIGNMENTS: 'joineazy_assignments_v1',
   SUBMISSIONS: 'joineazy_submissions_v1',
   NOTIFICATIONS: 'joineazy_notifications_v1',
@@ -67,4 +91,8 @@ export function getStudentDetailRoute(assignmentId) {
 
 export function getAdminMonitoringRoute(assignmentId) {
   return `/admin/assignments/${assignmentId}`
+}
+
+export function getAdminCourseAssignmentsRoute(courseId) {
+  return `/admin/courses/${courseId}/assignments`
 }

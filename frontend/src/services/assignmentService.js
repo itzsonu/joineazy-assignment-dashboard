@@ -54,6 +54,10 @@ export function normalizeAssignment(record) {
   if (typeof normalized.description !== 'string') normalized.description = ''
   if (typeof normalized.courseCode !== 'string') normalized.courseCode = normalized.id ?? 'Assignment'
   if (typeof normalized.title !== 'string') normalized.title = normalized.courseCode
+  if (normalized.submissionType !== 'group' && normalized.submissionType !== 'individual') {
+    normalized.submissionType = 'individual'
+  }
+  if (typeof normalized.oneDriveLink !== 'string') normalized.oneDriveLink = ''
   return normalized
 }
 

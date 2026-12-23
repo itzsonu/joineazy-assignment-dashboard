@@ -2,7 +2,9 @@ import { STORAGE_KEYS } from '@/utils/constants'
 
 export function resetDemoData() {
   const keys = [
+    STORAGE_KEYS.USERS,
     STORAGE_KEYS.AUTH_SESSION,
+    STORAGE_KEYS.COURSES,
     STORAGE_KEYS.ASSIGNMENTS,
     STORAGE_KEYS.SUBMISSIONS,
     STORAGE_KEYS.NOTIFICATIONS,

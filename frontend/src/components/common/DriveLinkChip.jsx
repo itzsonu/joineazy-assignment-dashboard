@@ -1,8 +1,8 @@
 import { ExternalLink, Link2Off } from 'lucide-react'
-import { GoogleDriveIcon } from '@/assets/icons'
+import { GoogleDriveIcon, OneDriveIcon } from '@/assets/icons'
 import {
   formatDriveLinkCount,
-  isValidGoogleDriveUrl,
+  getResourceProvider,
 } from '@/utils/assignmentUtils'
 
 /**
@@ -26,7 +26,11 @@ export function DriveLinkPill({ count, className = '' }) {
  * - Demo placeholders or missing/invalid URLs render an honest non-clickable state.
  */
 export function DriveLinkCard({ label, url, isDemoPlaceholder = false }) {
-  const hasValidLink = !isDemoPlaceholder && isValidGoogleDriveUrl(url)
+  const provider = isDemoPlaceholder ? null : getResourceProvider(url)
+  const hasValidLink = provider !== null
+  const isOneDrive = provider === 'onedrive'
+  const Icon = isOneDrive ? OneDriveIcon : GoogleDriveIcon
+  const providerLabel = isOneDrive ? 'OneDrive' : 'Google Drive'
 
   if (!hasValidLink) {
     return (
@@ -65,13 +69,15 @@ export function DriveLinkCard({ label, url, isDemoPlaceholder = false }) {
       className="group flex items-center gap-3 rounded-[10px] border border-border-sand bg-surface-white px-3.5 py-3 transition-colors hover:border-brand-pine/50 hover:bg-canvas-ivory"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-border-sand bg-canvas-ivory">
-        <GoogleDriveIcon className="h-5 w-5" />
+        <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-text-ink group-hover:text-brand-pine">
           {label}
         </p>
-        <p className="text-[11px] text-text-ash">Google Drive · Opens in new tab</p>
+        <p className="text-[11px] text-text-ash">
+          {providerLabel} · Opens in new tab
+        </p>
       </div>
       <ExternalLink
         className="h-4 w-4 shrink-0 text-text-ash transition-colors group-hover:text-brand-pine"

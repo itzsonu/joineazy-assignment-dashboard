@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   Eye,
@@ -18,7 +18,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { getUsersByRole } from '@/services/authService'
-import { ROLES, getHomeRouteForRole } from '@/utils/constants'
+import { ROLES, ROUTES, getHomeRouteForRole } from '@/utils/constants'
 
 function StudentEditorialIllustration() {
   return (
@@ -330,7 +330,7 @@ export function LoginPage() {
                     : 'text-text-umber hover:text-text-ink'
                 } disabled:cursor-not-allowed`}
               >
-                Faculty Admin
+                Professor
               </button>
             </div>
 
@@ -531,8 +531,19 @@ export function LoginPage() {
             </form>
           </div>
 
-          <p className="mt-5 border-t border-border-sand pt-3 text-center text-[11px] text-text-ash">
-            {isAdminPortal ? 'Mock Instructor Access' : 'Mock Student Access'} ·{' '}
+          <p className="mt-5 border-t border-border-sand pt-3 text-center text-xs text-text-umber">
+            New to Joineazy?{' '}
+            <Link
+              to={ROUTES.REGISTER}
+              onClick={() => clearAuthError()}
+              className="font-semibold text-brand-pine hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
+
+          <p className="mt-2.5 text-center text-[11px] text-text-ash">
+            {isAdminPortal ? 'Mock Professor Access' : 'Mock Student Access'} ·{' '}
             {rememberMe
               ? 'Session saved in localStorage'
               : 'Session saved for this tab (sessionStorage)'}

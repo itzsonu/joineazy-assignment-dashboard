@@ -3,6 +3,7 @@ import {
   getAssignmentStatusForStudent,
   getCalendarDayDiff,
   isValidGoogleDriveUrl,
+  isValidOneDriveUrl,
   makeSubmissionKey,
 } from '@/utils/assignmentUtils'
 
@@ -240,6 +241,66 @@ export function validateAssignmentForm(form) {
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
+  }
+}
+
+export function validateCourseAssignmentForm(
+  { title, description, deadlineDate, deadlineTime, oneDriveLink, submissionType },
+  { requireOneDrive = true } = {},
+) {
+  const errors = {}
+
+  if (!String(title ?? '').trim()) {
+    errors.title = 'Assignment title is required.'
+  }
+
+  if (!String(description ?? '').trim()) {
+    errors.description = 'Description is required.'
+  }
+
+  if (!String(deadlineDate ?? '').trim()) {
+    errors.deadlineDate = 'Deadline date is required.'
+  }
+
+  if (!String(deadlineTime ?? '').trim()) {
+    errors.deadlineTime = 'Deadline time is required.'
+  }
+
+  if (deadlineDate && deadlineTime) {
+    const combined = new Date(`${deadlineDate}T${deadlineTime}`)
+    if (Number.isNaN(combined.getTime())) {
+      errors.deadlineDate = 'Enter a valid deadline date and time.'
+    }
+  }
+
+  const trimmedLink = String(oneDriveLink ?? '').trim()
+  if (!trimmedLink) {
+    if (requireOneDrive) {
+      errors.oneDriveLink = 'OneDrive link is required.'
+    }
+  } else if (!isValidOneDriveUrl(trimmedLink)) {
+    errors.oneDriveLink =
+      'Enter a valid HTTPS OneDrive or SharePoint link (onedrive.live.com, 1drv.ms, or *.sharepoint.com).'
+  }
+
+  if (submissionType !== 'individual' && submissionType !== 'group') {
+    errors.submissionType = 'Select Individual or Group submission type.'
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  }
+}
+
+export function splitIsoToDateAndTime(isoString) {
+  if (!isoString) return { date: '', time: '' }
+  const d = new Date(isoString)
+  if (Number.isNaN(d.getTime())) return { date: '', time: '' }
+  const pad = (n) => String(n).padStart(2, '0')
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   }
 }
 

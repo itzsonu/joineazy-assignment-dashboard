@@ -191,6 +191,39 @@ export function isValidGoogleDriveUrl(url) {
   }
 }
 
+export function isValidOneDriveUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false
+  try {
+    const parsed = new URL(url.trim())
+    if (parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    return (
+      host === 'onedrive.live.com' ||
+      host === '1drv.ms' ||
+      host === 'sharepoint.com' ||
+      host.endsWith('.sharepoint.com')
+    )
+  } catch {
+    return false
+  }
+}
+
+export function getResourceProvider(url) {
+  if (isValidOneDriveUrl(url)) return 'onedrive'
+  if (isValidGoogleDriveUrl(url)) return 'gdrive'
+  return null
+}
+
+export function isValidResourceUrl(url) {
+  return getResourceProvider(url) !== null
+}
+
+export function isDeadlinePast(isoString, nowMs = Date.now()) {
+  const time = new Date(isoString).getTime()
+  if (Number.isNaN(time)) return false
+  return nowMs > time
+}
+
 export function generateSubmissionId(courseCode, studentId) {
   const codeNum = (courseCode ?? 'ASGN').replace(/\D/g, '') || '000'
   const studentSuffix = (studentId ?? '00').slice(-2)

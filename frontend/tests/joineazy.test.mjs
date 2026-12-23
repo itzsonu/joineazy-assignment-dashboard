@@ -92,6 +92,11 @@ const notifSvcLoaded = await loadModuleWithAliases('src/services/notificationSer
 })
 const notifSvc = notifSvcLoaded.mod
 
+const courseSvcLoaded = await loadModuleWithAliases('src/services/courseService.js', {
+  '@/utils/constants': constantsUrl,
+})
+const courseSvc = courseSvcLoaded.mod
+
 const demoResetLoaded = await loadModuleWithAliases('src/utils/demoReset.js', {
   '@/utils/constants': constantsUrl,
 })
@@ -171,6 +176,109 @@ describe('Authentication & Remember Me Persistence', () => {
     window.localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, '{invalid-json')
     assert.equal(authSvc.loadStoredSession(), null)
     assert.equal(window.localStorage.getItem(STORAGE_KEYS.AUTH_SESSION), null)
+  })
+
+  it('validates registration, maps professor -> admin, prevents duplicates, and verifies passwords on login', async () => {
+    const shortPw = await authSvc.registerMockUser({
+      name: 'Riya Verma',
+      email: 'riya@joineazy.edu',
+      password: 'short',
+      confirmPassword: 'short',
+      role: 'student',
+    })
+    assert.equal(shortPw.ok, false)
+    assert.equal(shortPw.field, 'password')
+
+    const mismatch = await authSvc.registerMockUser({
+      name: 'Riya Verma',
+      email: 'riya@joineazy.edu',
+      password: 'password123',
+      confirmPassword: 'password456',
+      role: 'student',
+    })
+    assert.equal(mismatch.ok, false)
+    assert.equal(mismatch.field, 'confirmPassword')
+
+    const dup = await authSvc.registerMockUser({
+      name: 'Duplicate',
+      email: 'aarav.sharma@joineazy.edu',
+      password: 'password123',
+      confirmPassword: 'password123',
+      role: 'student',
+    })
+    assert.equal(dup.ok, false)
+    assert.equal(dup.field, 'email')
+
+    const stu = await authSvc.registerMockUser({
+      name: 'Riya Verma',
+      email: 'riya@joineazy.edu',
+      password: 'password123',
+      confirmPassword: 'password123',
+      role: 'student',
+    })
+    assert.equal(stu.ok, true)
+    assert.equal(stu.user.role, ROLES.STUDENT)
+    assert.equal(stu.user.passwordHash, undefined)
+
+    const prof = await authSvc.registerMockUser({
+      name: 'Dr. Meera Iyer',
+      email: 'meera@joineazy.edu',
+      password: 'password123',
+      confirmPassword: 'password123',
+      role: 'professor',
+    })
+    assert.equal(prof.ok, true)
+    assert.equal(prof.user.role, ROLES.ADMIN)
+
+    const wrongPw = await authSvc.authenticateMockUser({
+      email: 'riya@joineazy.edu',
+      password: 'wrongpassword',
+      role: 'student',
+    })
+    assert.equal(wrongPw.ok, false)
+
+    const goodStudent = await authSvc.authenticateMockUser({
+      email: 'riya@joineazy.edu',
+      password: 'password123',
+      role: 'student',
+    })
+    assert.equal(goodStudent.ok, true)
+
+    const goodProf = await authSvc.authenticateMockUser({
+      email: 'meera@joineazy.edu',
+      password: 'password123',
+      role: 'professor',
+    })
+    assert.equal(goodProf.ok, true)
+    assert.equal(goodProf.user.role, ROLES.ADMIN)
+  })
+
+  it('issues simulated JWT-style tokens without passwords, rejects expired/tampered tokens, and keeps legacy sessions valid', () => {
+    const student = SEEDED_USERS.find((u) => u.id === 'ST-2026-01')
+    const token = authSvc.saveStoredSession(student, true)
+    assert.equal(token.split('.').length, 3)
+
+    const raw = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.AUTH_SESSION))
+    assert.equal(raw.token, token)
+    assert.equal(raw.password, undefined)
+    assert.ok(authSvc.validateSimulatedToken(token))
+    assert.equal(authSvc.validateSimulatedToken(`${token}tamper`), null)
+
+    const expired = authSvc.createSimulatedToken(student, -1000)
+    assert.equal(authSvc.validateSimulatedToken(expired), null)
+    window.localStorage.setItem(
+      STORAGE_KEYS.AUTH_SESSION,
+      JSON.stringify({ token: expired, userId: student.id, role: student.role }),
+    )
+    assert.equal(authSvc.loadStoredSession(), null)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.AUTH_SESSION), null)
+
+    // Legacy Round 1 session without a token field still restores cleanly.
+    window.localStorage.setItem(
+      STORAGE_KEYS.AUTH_SESSION,
+      JSON.stringify({ userId: student.id, role: student.role, rememberMe: true }),
+    )
+    assert.equal(authSvc.loadStoredSession().id, student.id)
   })
 })
 
@@ -568,5 +676,163 @@ describe('Security, Validation, Theme, Accessibility & Deployment Checks', () =>
     window.localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, '{broken-json')
     assert.deepEqual(notifSvc.loadNotifications(), [])
     assert.equal(window.localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS), null)
+  })
+})
+
+describe('Course Management & Additive Migration', () => {
+  it('migrates one course per unique courseCode, preserves assignments/submissions, and is idempotent', () => {
+    const subsBefore = subSvc.loadSubmissionsMap()
+    const assignments = assignSvc.loadAssignmentsList()
+
+    const firstPass = courseSvc.migrateCoursesFromAssignments([], assignments)
+    assert.equal(firstPass.courses.length, 5)
+    assert.equal(firstPass.coursesChanged, true)
+    assert.equal(firstPass.assignmentsChanged, true)
+
+    // Every assignment gains courseId while keeping original courseCode & title intact.
+    for (const asgn of firstPass.assignments) {
+      const matched = firstPass.courses.find((c) => c.id === asgn.courseId)
+      assert.ok(matched)
+      assert.equal(matched.code, asgn.courseCode)
+      assert.equal(matched.instructorId, asgn.instructorId)
+    }
+
+    // Running migration a second time creates zero duplicates or changes.
+    const secondPass = courseSvc.migrateCoursesFromAssignments(
+      firstPass.courses,
+      firstPass.assignments,
+    )
+    assert.equal(secondPass.courses.length, 5)
+    assert.equal(secondPass.coursesChanged, false)
+    assert.equal(secondPass.assignmentsChanged, false)
+    assert.deepEqual(subSvc.loadSubmissionsMap(), subsBefore)
+  })
+
+  it('persists courses, rejects duplicate codes, and scopes visibility to Professor and enrolled Students', () => {
+    const initial = courseSvc.migrateCoursesFromAssignments([], SEEDED_ASSIGNMENTS).courses
+    courseSvc.saveCoursesList(initial)
+
+    const loaded = courseSvc.loadCoursesList()
+    assert.equal(loaded.length, 5)
+
+    // Duplicate course code validation (case-insensitive).
+    const dupCheck = courseSvc.validateCourseForm(
+      { code: 'cs-401', title: 'Duplicate Course', term: 'Fall 2026' },
+      loaded,
+    )
+    assert.equal(dupCheck.isValid, false)
+    assert.ok(dupCheck.errors.code)
+
+    // Professor ownership scoping.
+    assert.equal(loaded.filter((c) => c.instructorId === 'AD-01').length, 3)
+    assert.equal(loaded.filter((c) => c.instructorId === 'AD-02').length, 2)
+
+    // Student enrolment visibility (CS-412 excludes Liam ST-2026-03).
+    assert.equal(loaded.filter((c) => c.enrolledStudentIds.includes('ST-2026-01')).length, 5)
+    assert.equal(loaded.filter((c) => c.enrolledStudentIds.includes('ST-2026-03')).length, 4)
+    assert.equal(loaded.filter((c) => c.enrolledStudentIds.includes('ST-2026-99')).length, 0)
+  })
+
+  it('resolves newly registered users cleanly via getAllUsers without exposing passwordHash', async () => {
+    const reg = await authSvc.registerMockUser({
+      name: 'Dr. Meera Iyer',
+      email: 'meera.course@joineazy.edu',
+      password: 'password123',
+      confirmPassword: 'password123',
+      role: 'professor',
+    })
+    assert.equal(reg.ok, true)
+    const all = authSvc.getAllUsers()
+    const found = all.find((u) => u.id === reg.user.id)
+    assert.ok(found)
+    assert.equal(found.role, ROLES.ADMIN)
+    assert.equal(found.passwordHash, undefined)
+  })
+})
+
+describe('Professor Course-Specific Assignment Management', () => {
+  it('validates OneDrive/SharePoint URLs while preserving Google Drive compatibility', () => {
+    assert.equal(assignUtils.isValidOneDriveUrl('https://onedrive.live.com/view.aspx?id=123'), true)
+    assert.equal(assignUtils.isValidOneDriveUrl('https://1drv.ms/b/s!AbCdEfGh'), true)
+    assert.equal(assignUtils.isValidOneDriveUrl('https://uni.sharepoint.com/:b:/s/course/doc'), true)
+    assert.equal(assignUtils.isValidOneDriveUrl('http://1drv.ms/b/s!AbCdEfGh'), false)
+    assert.equal(assignUtils.isValidOneDriveUrl('https://example.com/file.pdf'), false)
+    assert.equal(assignUtils.getResourceProvider('https://1drv.ms/b/s!AbCdEfGh'), 'onedrive')
+    assert.equal(
+      assignUtils.getResourceProvider('https://docs.google.com/document/d/1AbCdEfGh/edit'),
+      'gdrive',
+    )
+    assert.equal(
+      assignUtils.isValidResourceUrl('https://drive.google.com/file/d/1AbCdEfGh/view'),
+      true,
+    )
+  })
+
+  it('validates course assignment form fields and preserves backward-compatible normalization', () => {
+    const invalid = adminUtils.validateCourseAssignmentForm({
+      title: '',
+      description: '',
+      deadlineDate: '',
+      deadlineTime: '',
+      oneDriveLink: 'https://example.com/not-onedrive',
+      submissionType: 'individual',
+    })
+    assert.equal(invalid.isValid, false)
+    assert.ok(invalid.errors.title)
+    assert.ok(invalid.errors.description)
+    assert.ok(invalid.errors.deadlineDate)
+    assert.ok(invalid.errors.deadlineTime)
+    assert.ok(invalid.errors.oneDriveLink)
+
+    const valid = adminUtils.validateCourseAssignmentForm({
+      title: 'Distributed Lock Lab',
+      description: 'Submit simulation results.',
+      deadlineDate: '2027-01-20',
+      deadlineTime: '17:30',
+      oneDriveLink: 'https://1drv.ms/u/s!DemoLink123',
+      submissionType: 'group',
+    })
+    assert.equal(valid.isValid, true)
+
+    const legacyNorm = assignSvc.normalizeAssignment({
+      id: 'OLD-1',
+      courseCode: 'OLD-1',
+      title: 'Legacy Item',
+      instructorId: 'AD-01',
+      assignedStudentIds: ['ST-2026-01'],
+      dueDate: '2027-01-20T23:59:00+05:30',
+    })
+    assert.equal(legacyNorm.submissionType, 'individual')
+    assert.equal(legacyNorm.oneDriveLink, '')
+  })
+
+  it('filters assignments by courseId and Professor ownership while preserving submissions on edit', () => {
+    const courses = courseSvc.migrateCoursesFromAssignments([], assignSvc.loadAssignmentsList()).courses
+    const cs401 = courses.find((c) => c.code === 'CS-401')
+    const se310 = courses.find((c) => c.code === 'SE-310')
+    assert.ok(cs401 && se310)
+
+    const subs = subSvc.loadSubmissionsMap()
+    const key = assignUtils.makeSubmissionKey('CS-401', 'ST-2026-02')
+    assert.ok(subs[key])
+
+    const updatedList = assignSvc.loadAssignmentsList().map((a) =>
+      a.id === 'CS-401'
+        ? { ...a, courseId: cs401.id, title: 'CS-401 Edited', submissionType: 'group', oneDriveLink: 'https://1drv.ms/u/s!Updated' }
+        : a,
+    )
+    assignSvc.saveAssignmentsList(updatedList)
+
+    const ad1Cs401 = adminUtils
+      .resolveAdminAssignments(assignSvc.loadAssignmentsList(), subs, 'AD-01', usersById, REF_NOW)
+      .filter((a) => a.courseId === cs401.id)
+    const ad2Cs401 = adminUtils
+      .resolveAdminAssignments(assignSvc.loadAssignmentsList(), subs, 'AD-02', usersById, REF_NOW)
+      .filter((a) => a.courseId === cs401.id)
+
+    assert.equal(ad1Cs401.length, 1)
+    assert.equal(ad1Cs401[0].submissionType, 'group')
+    assert.equal(ad2Cs401.length, 0)
+    assert.equal(subSvc.loadSubmissionsMap()[key].submissionId, subs[key].submissionId)
   })
 })

@@ -2,12 +2,13 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react'
 import {
+  CourseCard,
   DriveLinkPill,
   ProgressRing,
   StatusBadge,
 } from '@/components/common'
 import { StudentEmptyState } from '@/components/student'
-import { useAssignments, useAuth } from '@/hooks'
+import { useAssignments, useAuth, useCourses } from '@/hooks'
 import {
   computeProgressStats,
   formatDueDate,
@@ -22,6 +23,12 @@ import {
 export function StudentOverviewPage() {
   const { currentUser } = useAuth()
   const { getAssignmentsForStudent } = useAssignments()
+  const { getCoursesForStudent } = useCourses()
+
+  const enrolledCourses = useMemo(
+    () => getCoursesForStudent(currentUser?.id),
+    [getCoursesForStudent, currentUser?.id],
+  )
 
   const studentAssignments = useMemo(
     () => getAssignmentsForStudent(currentUser?.id),
@@ -136,6 +143,34 @@ export function StudentOverviewPage() {
           </Link>
         </div>
       )}
+
+      {/* Enrolled Courses Section */}
+      <section className="space-y-3" aria-label="Enrolled Courses">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-text-ink">My Courses</h2>
+          <span className="je-code text-[11px] text-text-ash">
+            {enrolledCourses.length}{' '}
+            {enrolledCourses.length === 1 ? 'enrolled course' : 'enrolled courses'}
+          </span>
+        </div>
+
+        {enrolledCourses.length === 0 ? (
+          <div className="je-card p-5 text-center sm:text-left">
+            <p className="text-sm font-semibold text-text-ink">
+              No enrolled courses yet
+            </p>
+            <p className="mt-1 text-xs text-text-umber">
+              Once a Professor enrolls you in a course, it will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {enrolledCourses.map((course) => (
+              <CourseCard key={course.id} course={course} variant="student" />
+            ))}
+          </div>
+        )}
+      </section>
 
       {studentAssignments.length === 0 ? (
         <StudentEmptyState mode="empty" />

@@ -4,13 +4,21 @@ import { ArrowRight, BellRing, Plus } from 'lucide-react'
 import {
   AdminEmptyState,
   AssignmentFormDrawer,
+  CourseFormModal,
 } from '@/components/admin'
-import { Avatar, StatusBadge } from '@/components/common'
-import { useAssignments, useAuth, useNotifications, useToast } from '@/hooks'
+import { Avatar, CourseCard, StatusBadge } from '@/components/common'
+import {
+  useAssignments,
+  useAuth,
+  useCourses,
+  useNotifications,
+  useToast,
+} from '@/hooks'
 import { computeAdminDashboardStats } from '@/utils/adminUtils'
 import {
   ASSIGNMENT_STATUS,
   ROUTES,
+  getAdminCourseAssignmentsRoute,
   getAdminMonitoringRoute,
 } from '@/utils/constants'
 
@@ -96,10 +104,17 @@ export function AdminDashboardPage() {
     getAssignmentsForAdmin,
     createAssignment,
   } = useAssignments()
+  const { getCoursesForProfessor, createCourse } = useCourses()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
   const [createOpen, setCreateOpen] = useState(false)
+  const [courseModalOpen, setCourseModalOpen] = useState(false)
+
+  const professorCourses = useMemo(
+    () => getCoursesForProfessor(currentUser?.id),
+    [getCoursesForProfessor, currentUser?.id],
+  )
 
   // Strictly scoped to the logged-in admin's own created assignments.
   const adminAssignments = useMemo(
@@ -126,6 +141,20 @@ export function AdminDashboardPage() {
       showToast({
         variant: 'success',
         message: `Published ${result.assignment.courseCode} to ${result.assignment.assignedStudentIds.length} students`,
+      })
+    }
+    return result
+  }
+
+  function handleCreateCourse(payload) {
+    const result = createCourse({
+      professorId: currentUser?.id,
+      ...payload,
+    })
+    if (result.ok) {
+      showToast({
+        variant: 'success',
+        message: `Created course ${result.course.code} — ${result.course.title}`,
       })
     }
     return result
@@ -237,6 +266,58 @@ export function AdminDashboardPage() {
             )}
           </div>
         </div>
+      </section>
+
+      {/* My Courses Section */}
+      <section className="space-y-3" aria-label="My Courses">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-text-ink">My Courses</h2>
+            <p className="text-xs text-text-ash">
+              {professorCourses.length}{' '}
+              {professorCourses.length === 1 ? 'course' : 'courses'} assigned to your
+              account
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCourseModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3 py-1.5 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Create Course
+          </button>
+        </div>
+
+        {professorCourses.length === 0 ? (
+          <div className="je-card flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold text-text-ink">No courses yet</p>
+              <p className="mt-0.5 text-xs text-text-umber">
+                Create your first course to organize students and coursework.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCourseModalOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] bg-brand-pine px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-pine-hover"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Create First Course
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {professorCourses.map((course) => (
+              <CourseCard
+                key={course.id}
+                course={course}
+                variant="professor"
+                to={getAdminCourseAssignmentsRoute(course.id)}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {adminAssignments.length === 0 ? (
@@ -455,6 +536,13 @@ export function AdminDashboardPage() {
         submissionsByKey={submissionsByKey}
         onClose={() => setCreateOpen(false)}
         onSave={handleCreate}
+      />
+
+      <CourseFormModal
+        isOpen={courseModalOpen}
+        students={students}
+        onClose={() => setCourseModalOpen(false)}
+        onCreate={handleCreateCourse}
       />
     </div>
   )

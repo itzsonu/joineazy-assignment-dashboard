@@ -1,5 +1,6 @@
 export { useAuth } from './useAuth.js'
 export { useAssignments } from './useAssignments.js'
+export { useCourses } from './useCourses.js'
 export { useNotifications } from './useNotifications.js'
 export { useTheme } from './useTheme.js'
 export { useToast } from './useToast.js'
