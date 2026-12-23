@@ -22,5 +22,15 @@ export {
   saveCoursesList,
   validateCourseForm,
 } from './courseService.js'
+export {
+  createGroupRecord,
+  getGroupsForCourse,
+  getStudentGroupInCourse,
+  joinGroupRecord,
+  loadGroupsList,
+  makeGroupId,
+  normalizeGroup,
+  saveGroupsList,
+} from './groupService.js'
 export { loadNotifications, saveNotifications } from './notificationService.js'
 export { loadSubmissionsMap, saveSubmissionsMap } from './submissionService.js'

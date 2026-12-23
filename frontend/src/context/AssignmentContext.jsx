@@ -15,7 +15,9 @@ import {
   resolveAdminAssignments,
 } from '@/utils/adminUtils'
 import {
+  acknowledgeGroupSubmissionRecord,
   generateSubmissionId,
+  makeGroupSubmissionKey,
   makeSubmissionKey,
   resolveStudentAssignments,
 } from '@/utils/assignmentUtils'
@@ -127,6 +129,12 @@ export function AssignmentProvider({ children }) {
       if (!assignment.assignedStudentIds.includes(studentId)) {
         return { ok: false, error: 'You are not assigned to this coursework.' }
       }
+      if (assignment.submissionType === 'group') {
+        return {
+          ok: false,
+          error: 'Group assignments cannot be acknowledged individually.',
+        }
+      }
 
       const key = makeSubmissionKey(assignmentId, studentId)
       if (submissionsByKey[key]) {
@@ -157,6 +165,36 @@ export function AssignmentProvider({ children }) {
       setSubmissionsByKey(nextMap)
 
       return { ok: true, submission: submissionRecord }
+    },
+    [assignments, submissionsByKey],
+  )
+
+  // --- Shared group submission selector & leader-only acknowledgement ---
+  const getGroupSubmission = useCallback(
+    (assignmentId, groupId) => {
+      if (!assignmentId || !groupId) return null
+      return submissionsByKey[makeGroupSubmissionKey(assignmentId, groupId)] ?? null
+    },
+    [submissionsByKey],
+  )
+
+  const confirmGroupSubmission = useCallback(
+    ({ assignmentId, group, studentId, note = '' }) => {
+      const assignment = assignments.find((item) => item.id === assignmentId)
+      const result = acknowledgeGroupSubmissionRecord({
+        assignment,
+        group,
+        studentId,
+        submissionsByKey,
+        note,
+      })
+      if (!result.ok) {
+        return result
+      }
+
+      saveSubmissionsMap(result.submissionsByKey)
+      setSubmissionsByKey(result.submissionsByKey)
+      return { ok: true, submission: result.submission }
     },
     [assignments, submissionsByKey],
   )
@@ -219,14 +257,14 @@ export function AssignmentProvider({ children }) {
 
       const normalizedLinks = Array.isArray(payload.driveLinks)
         ? payload.driveLinks.map((link, index) => ({
-            id:
-              typeof link.id === 'string' && link.id
-                ? link.id
-                : `link-${target.id}-${index}`,
-            label: link.label.trim(),
-            url: link.isDemoPlaceholder ? null : link.url.trim(),
-            isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
-          }))
+          id:
+            typeof link.id === 'string' && link.id
+              ? link.id
+              : `link-${target.id}-${index}`,
+          label: link.label.trim(),
+          url: link.isDemoPlaceholder ? null : link.url.trim(),
+          isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
+        }))
         : target.driveLinks ?? []
 
       // Preserve existing ID, courseId, driveLinks (unless replaced), and submissions intact.
@@ -310,7 +348,9 @@ export function AssignmentProvider({ children }) {
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,
       getAssignmentByIdForAdmin,
+      getGroupSubmission,
       confirmSubmission,
+      confirmGroupSubmission,
       createAssignment,
       updateAssignment,
       deleteAssignment,
@@ -325,7 +365,9 @@ export function AssignmentProvider({ children }) {
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,
       getAssignmentByIdForAdmin,
+      getGroupSubmission,
       confirmSubmission,
+      confirmGroupSubmission,
       createAssignment,
       updateAssignment,
       deleteAssignment,

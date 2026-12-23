@@ -36,6 +36,10 @@ export function makeSubmissionKey(assignmentId, studentId) {
   return `${assignmentId}::${studentId}`
 }
 
+export function makeGroupSubmissionKey(assignmentId, groupId) {
+  return `${assignmentId}::group::${groupId}`
+}
+
 export function getAssignmentStatusForStudent(
   assignment,
   submission,
@@ -44,9 +48,7 @@ export function getAssignmentStatusForStudent(
   if (submission && submission.submittedAt) {
     return ASSIGNMENT_STATUS.SUBMITTED
   }
-  const dueDate = parseLocalCalendarDate(assignment.dueDate)
-  const nowDate = parseLocalCalendarDate(new Date(nowMs))
-  if (dueDate && nowDate && calendarOrdinal(dueDate) < calendarOrdinal(nowDate)) {
+  if (isDeadlinePast(assignment.dueDate, nowMs)) {
     return ASSIGNMENT_STATUS.OVERDUE
   }
   return ASSIGNMENT_STATUS.PENDING
@@ -229,4 +231,95 @@ export function generateSubmissionId(courseCode, studentId) {
   const studentSuffix = (studentId ?? '00').slice(-2)
   const nonce = String(Date.now()).slice(-2)
   return `SUB-${codeNum}-${studentSuffix}${nonce}`
+}
+
+export function generateGroupSubmissionId(courseCode, groupId, nowMs = Date.now()) {
+  const codeNum = (courseCode ?? 'ASGN').replace(/\D/g, '') || '000'
+  const groupSuffix = String(groupId ?? 'grp')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-4)
+    .toUpperCase()
+  const nonce = String(nowMs).slice(-4)
+  return `SUB-GRP-${codeNum}-${groupSuffix}-${nonce}`
+}
+
+/**
+ * Validates and builds one authoritative shared group submission record keyed by
+ * `{assignmentId}::group::{groupId}`.
+ * - Enforces Group assignment type, course match, membership, and leader-only authority.
+ * - Prevents duplicate acknowledgements.
+ * - Evaluates `isLate` using the exact deadline timestamp.
+ */
+export function acknowledgeGroupSubmissionRecord({
+  assignment,
+  group,
+  studentId,
+  submissionsByKey = {},
+  note = '',
+  nowMs = Date.now(),
+}) {
+  if (!assignment) {
+    return { ok: false, error: 'Assignment not found.' }
+  }
+  if (assignment.submissionType !== 'group') {
+    return {
+      ok: false,
+      error: 'This assignment does not use group acknowledgement.',
+    }
+  }
+  if (!group) {
+    return {
+      ok: false,
+      error: 'You are not part of any group. Create or join one to submit this assignment.',
+    }
+  }
+  if (assignment.courseId && group.courseId !== assignment.courseId) {
+    return {
+      ok: false,
+      error: 'This group does not belong to the assignment course.',
+    }
+  }
+  if (!Array.isArray(group.memberIds) || !group.memberIds.includes(studentId)) {
+    return {
+      ok: false,
+      error: 'You are not a member of this group.',
+    }
+  }
+  if (group.leaderId !== studentId) {
+    return {
+      ok: false,
+      error: 'Only the group leader can acknowledge this group assignment.',
+    }
+  }
+
+  const key = makeGroupSubmissionKey(assignment.id, group.id)
+  if (submissionsByKey[key]) {
+    return {
+      ok: false,
+      duplicate: true,
+      error: 'This group assignment has already been acknowledged.',
+      submission: submissionsByKey[key],
+    }
+  }
+
+  const submission = {
+    submissionId: generateGroupSubmissionId(assignment.courseCode, group.id, nowMs),
+    assignmentId: assignment.id,
+    groupId: group.id,
+    courseId: assignment.courseId ?? group.courseId,
+    submittedBy: studentId,
+    submittedAt: new Date(nowMs).toISOString(),
+    isLate: isDeadlinePast(assignment.dueDate, nowMs),
+    note: String(note ?? '').trim(),
+  }
+
+  return {
+    ok: true,
+    key,
+    submission,
+    submissionsByKey: {
+      ...submissionsByKey,
+      [key]: submission,
+    },
+  }
 }

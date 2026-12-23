@@ -17,6 +17,7 @@ import {
 import {
   ASSIGNMENT_STATUS,
   ROUTES,
+  getStudentCourseAssignmentsRoute,
   getStudentDetailRoute,
 } from '@/utils/constants'
 
@@ -166,7 +167,12 @@ export function StudentOverviewPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {enrolledCourses.map((course) => (
-              <CourseCard key={course.id} course={course} variant="student" />
+              <CourseCard
+                key={course.id}
+                course={course}
+                variant="student"
+                to={getStudentCourseAssignmentsRoute(course.id)}
+              />
             ))}
           </div>
         )}

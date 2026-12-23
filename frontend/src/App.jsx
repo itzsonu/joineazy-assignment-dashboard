@@ -4,6 +4,7 @@ import {
   AssignmentProvider,
   AuthProvider,
   CourseProvider,
+  GroupProvider,
   NotificationProvider,
   ThemeProvider,
   ToastProvider,
@@ -22,6 +23,7 @@ import {
   StudentArchivePage,
   StudentAssignmentDetailPage,
   StudentAssignmentsPage,
+  StudentCourseAssignmentsPage,
   StudentOverviewPage,
 } from '@/pages/student'
 import { ROLES, ROUTES, getHomeRouteForRole } from '@/utils/constants'
@@ -51,6 +53,10 @@ function AppRoutes() {
       <Route element={<ProtectedRoute allowedRole={ROLES.STUDENT} />}>
         <Route element={<StudentLayout />}>
           <Route path={ROUTES.STUDENT_HOME} element={<StudentOverviewPage />} />
+          <Route
+            path={ROUTES.STUDENT_COURSE_ASSIGNMENTS}
+            element={<StudentCourseAssignmentsPage />}
+          />
           <Route
             path={ROUTES.STUDENT_ASSIGNMENTS}
             element={<StudentAssignmentsPage />}
@@ -107,11 +113,13 @@ export default function App() {
         <AuthProvider>
           <AssignmentProvider>
             <CourseProvider>
-              <NotificationProvider>
-                <ToastProvider>
-                  <AppRoutes />
-                </ToastProvider>
-              </NotificationProvider>
+              <GroupProvider>
+                <NotificationProvider>
+                  <ToastProvider>
+                    <AppRoutes />
+                  </ToastProvider>
+                </NotificationProvider>
+              </GroupProvider>
             </CourseProvider>
           </AssignmentProvider>
         </AuthProvider>

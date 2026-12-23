@@ -97,6 +97,11 @@ const courseSvcLoaded = await loadModuleWithAliases('src/services/courseService.
 })
 const courseSvc = courseSvcLoaded.mod
 
+const groupSvcLoaded = await loadModuleWithAliases('src/services/groupService.js', {
+  '@/utils/constants': constantsUrl,
+})
+const groupSvc = groupSvcLoaded.mod
+
 const demoResetLoaded = await loadModuleWithAliases('src/utils/demoReset.js', {
   '@/utils/constants': constantsUrl,
 })
@@ -834,5 +839,265 @@ describe('Professor Course-Specific Assignment Management', () => {
     assert.equal(ad1Cs401[0].submissionType, 'group')
     assert.equal(ad2Cs401.length, 0)
     assert.equal(subSvc.loadSubmissionsMap()[key].submissionId, subs[key].submissionId)
+  })
+})
+
+describe('Student Course Navigation & Exact Deadline Parity', () => {
+  it('enforces enrolment visibility and scopes course assignments to enrolled students', () => {
+    const assignments = assignSvc.loadAssignmentsList()
+    const courses = courseSvc.migrateCoursesFromAssignments([], assignments).courses
+    const cs412 = courses.find((c) => c.code === 'CS-412')
+
+    // Aarav (ST-2026-01) is enrolled in CS-412; Liam (ST-2026-03) is not.
+    assert.equal(cs412.enrolledStudentIds.includes('ST-2026-01'), true)
+    assert.equal(cs412.enrolledStudentIds.includes('ST-2026-03'), false)
+
+    const aaravCs412 = assignUtils
+      .resolveStudentAssignments(
+        assignments.map((a) => (a.code === 'CS-412' || a.courseCode === 'CS-412' ? { ...a, courseId: cs412.id } : a)),
+        subSvc.loadSubmissionsMap(),
+        'ST-2026-01',
+        usersById,
+        REF_NOW,
+      )
+      .filter((a) => a.courseId === cs412.id)
+    assert.equal(aaravCs412.length, 1)
+  })
+
+  it('uses exact deadline timestamp for Overdue status matching isLate calculation', () => {
+    const morningDue = {
+      id: 'TIME-1',
+      dueDate: '2026-12-23T10:00:00+05:30',
+      assignedStudentIds: ['ST-2026-01'],
+    }
+    const beforeDue = new Date('2026-12-23T09:30:00+05:30').getTime()
+    const afterDue = new Date('2026-12-23T11:30:00+05:30').getTime()
+
+    assert.equal(
+      assignUtils.getAssignmentStatusForStudent(morningDue, null, beforeDue),
+      ASSIGNMENT_STATUS.PENDING,
+    )
+    assert.equal(
+      assignUtils.getAssignmentStatusForStudent(morningDue, null, afterDue),
+      ASSIGNMENT_STATUS.OVERDUE,
+    )
+  })
+
+  it('persists individual acknowledgements by assignmentId::studentId without affecting other students', () => {
+    const keyA = assignUtils.makeSubmissionKey('CS-401', 'ST-2026-01')
+    const keyB = assignUtils.makeSubmissionKey('CS-401', 'ST-2026-03')
+    const subs = subSvc.loadSubmissionsMap()
+    const ts = '2026-12-23T13:55:00.000Z'
+
+    const next = {
+      ...subs,
+      [keyA]: {
+        submissionId: 'SUB-401-0199',
+        assignmentId: 'CS-401',
+        studentId: 'ST-2026-01',
+        submittedAt: ts,
+        isLate: false,
+        note: '',
+      },
+    }
+    subSvc.saveSubmissionsMap(next)
+
+    const reloaded = subSvc.loadSubmissionsMap()
+    assert.equal(reloaded[keyA].submittedAt, ts)
+    assert.equal(reloaded[keyB], undefined)
+  })
+})
+
+describe('Course-Specific Group Management', () => {
+  it('creates a group making creator the leader and persists membership', () => {
+    const course = {
+      id: 'course-cs-401',
+      code: 'CS-401',
+      enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    }
+    const created = groupSvc.createGroupRecord({
+      groups: [],
+      course,
+      studentId: 'ST-2026-01',
+      name: 'Team Raft Alpha',
+    })
+    assert.equal(created.ok, true)
+    assert.equal(created.group.leaderId, 'ST-2026-01')
+    assert.deepEqual(created.group.memberIds, ['ST-2026-01'])
+
+    groupSvc.saveGroupsList(created.groups)
+    const loaded = groupSvc.loadGroupsList()
+    assert.equal(loaded.length, 1)
+    assert.equal(loaded[0].courseId, 'course-cs-401')
+  })
+
+  it('allows enrolled students to join and blocks duplicate/multiple group membership per course', () => {
+    const course = {
+      id: 'course-cs-401',
+      code: 'CS-401',
+      enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    }
+    const g1 = groupSvc.createGroupRecord({ groups: [], course, studentId: 'ST-2026-01', name: 'Alpha' })
+    const g2 = groupSvc.createGroupRecord({ groups: g1.groups, course, studentId: 'ST-2026-02', name: 'Beta' })
+
+    const joined = groupSvc.joinGroupRecord({
+      groups: g2.groups,
+      course,
+      groupId: g1.group.id,
+      studentId: 'ST-2026-03',
+    })
+    assert.equal(joined.ok, true)
+    assert.deepEqual(joined.group.memberIds, ['ST-2026-01', 'ST-2026-03'])
+
+    // Prevent joining same group twice.
+    const dupJoin = groupSvc.joinGroupRecord({
+      groups: joined.groups,
+      course,
+      groupId: g1.group.id,
+      studentId: 'ST-2026-03',
+    })
+    assert.equal(dupJoin.ok, false)
+
+    // Prevent joining a second group in the same course.
+    const secondJoin = groupSvc.joinGroupRecord({
+      groups: joined.groups,
+      course,
+      groupId: g2.group.id,
+      studentId: 'ST-2026-03',
+    })
+    assert.equal(secondJoin.ok, false)
+
+    // Prevent creating another group while already in one.
+    const secondCreate = groupSvc.createGroupRecord({
+      groups: joined.groups,
+      course,
+      studentId: 'ST-2026-03',
+      name: 'Gamma',
+    })
+    assert.equal(secondCreate.ok, false)
+  })
+
+  it('prevents unenrolled students and cross-course group joins', () => {
+    const courseA = { id: 'course-cs-401', enrolledStudentIds: ['ST-2026-01'] }
+    const courseB = { id: 'course-cs-412', enrolledStudentIds: ['ST-2026-02'] }
+
+    const unenrolledCreate = groupSvc.createGroupRecord({
+      groups: [],
+      course: courseA,
+      studentId: 'ST-2026-99',
+      name: 'Outsiders',
+    })
+    assert.equal(unenrolledCreate.ok, false)
+
+    const validGroup = groupSvc.createGroupRecord({
+      groups: [],
+      course: courseA,
+      studentId: 'ST-2026-01',
+      name: 'Course A Team',
+    })
+    const crossJoin = groupSvc.joinGroupRecord({
+      groups: validGroup.groups,
+      course: courseB,
+      groupId: validGroup.group.id,
+      studentId: 'ST-2026-02',
+    })
+    assert.equal(crossJoin.ok, false)
+  })
+})
+
+describe('Group Submission Acknowledgement', () => {
+  it('lets only the group leader acknowledge, stores one shared record, blocks duplicates, and flags late submissions', () => {
+    const groupAssignment = {
+      id: 'GRP-ASGN-1',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Team Raft Report',
+      dueDate: '2026-12-23T12:00:00+05:30',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+    }
+    const group = {
+      id: 'grp-course-cs-401-1',
+      courseId: 'course-cs-401',
+      name: 'Team Alpha',
+      leaderId: 'ST-2026-01',
+      memberIds: ['ST-2026-01', 'ST-2026-02'],
+    }
+
+    const beforeDue = new Date('2026-12-23T10:00:00+05:30').getTime()
+    const afterDue = new Date('2026-12-23T13:00:00+05:30').getTime()
+
+    // Non-leader member cannot acknowledge.
+    const memberAttempt = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group,
+      studentId: 'ST-2026-02',
+      submissionsByKey: {},
+      nowMs: beforeDue,
+    })
+    assert.equal(memberAttempt.ok, false)
+
+    // Non-member cannot acknowledge.
+    const outsiderAttempt = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group,
+      studentId: 'ST-2026-03',
+      submissionsByKey: {},
+      nowMs: beforeDue,
+    })
+    assert.equal(outsiderAttempt.ok, false)
+
+    // Group from wrong course cannot acknowledge.
+    const wrongCourse = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group: { ...group, courseId: 'course-other' },
+      studentId: 'ST-2026-01',
+      submissionsByKey: {},
+      nowMs: beforeDue,
+    })
+    assert.equal(wrongCourse.ok, false)
+
+    // Leader acknowledges on time -> one shared record under assignmentId::group::groupId.
+    const okAck = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group,
+      studentId: 'ST-2026-01',
+      submissionsByKey: {},
+      nowMs: beforeDue,
+    })
+    assert.equal(okAck.ok, true)
+    assert.equal(okAck.key, 'GRP-ASGN-1::group::grp-course-cs-401-1')
+    assert.equal(okAck.submission.submittedBy, 'ST-2026-01')
+    assert.equal(okAck.submission.isLate, false)
+    subSvc.saveSubmissionsMap(okAck.submissionsByKey)
+
+    // Both leader and member read the exact same shared record after reload.
+    const reloaded = subSvc.loadSubmissionsMap()
+    assert.equal(
+      reloaded[assignUtils.makeGroupSubmissionKey(groupAssignment.id, group.id)].submittedAt,
+      okAck.submission.submittedAt,
+    )
+
+    // Duplicate acknowledgement is prevented.
+    const dupAck = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group,
+      studentId: 'ST-2026-01',
+      submissionsByKey: reloaded,
+      nowMs: afterDue,
+    })
+    assert.equal(dupAck.ok, false)
+    assert.equal(dupAck.duplicate, true)
+
+    // Late acknowledgement after deadline is flagged isLate: true.
+    const lateAck = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: groupAssignment,
+      group: { ...group, id: 'grp-course-cs-401-2', leaderId: 'ST-2026-03', memberIds: ['ST-2026-03'] },
+      studentId: 'ST-2026-03',
+      submissionsByKey: reloaded,
+      nowMs: afterDue,
+    })
+    assert.equal(lateAck.ok, true)
+    assert.equal(lateAck.submission.isLate, true)
   })
 })

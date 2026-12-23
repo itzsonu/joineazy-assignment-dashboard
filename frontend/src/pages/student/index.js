@@ -1,4 +1,5 @@
 export { StudentArchivePage } from './StudentArchivePage.jsx'
 export { StudentAssignmentDetailPage } from './StudentAssignmentDetailPage.jsx'
 export { StudentAssignmentsPage } from './StudentAssignmentsPage.jsx'
+export { StudentCourseAssignmentsPage } from './StudentCourseAssignmentsPage.jsx'
 export { StudentOverviewPage } from './StudentOverviewPage.jsx'

@@ -31,6 +31,7 @@ export const ROUTES = Object.freeze({
   LOGIN: '/login',
   REGISTER: '/register',
   STUDENT_HOME: '/student/overview',
+  STUDENT_COURSE_ASSIGNMENTS: '/student/courses/:courseId/assignments',
   STUDENT_ASSIGNMENTS: '/student/assignments',
   STUDENT_ARCHIVE: '/student/archive',
   STUDENT_DETAIL: '/student/assignments/:assignmentId',
@@ -45,6 +46,7 @@ export const STORAGE_KEYS = Object.freeze({
   USERS: 'joineazy_users_v1',
   AUTH_SESSION: 'joineazy_auth_session_v1',
   COURSES: 'joineazy_courses_v1',
+  GROUPS: 'joineazy_groups_v1',
   ASSIGNMENTS: 'joineazy_assignments_v1',
   SUBMISSIONS: 'joineazy_submissions_v1',
   NOTIFICATIONS: 'joineazy_notifications_v1',
@@ -87,6 +89,10 @@ export function getHomeRouteForRole(role) {
 
 export function getStudentDetailRoute(assignmentId) {
   return `/student/assignments/${assignmentId}`
+}
+
+export function getStudentCourseAssignmentsRoute(courseId) {
+  return `/student/courses/${courseId}/assignments`
 }
 
 export function getAdminMonitoringRoute(assignmentId) {

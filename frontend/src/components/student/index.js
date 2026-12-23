@@ -1,4 +1,5 @@
 export { AssignmentRowCard } from './AssignmentRowCard.jsx'
+export { CreateGroupModal } from './CreateGroupModal.jsx'
 export { StudentEmptyState } from './StudentEmptyState.jsx'
 export { StudentNotificationBell } from './StudentNotificationBell.jsx'
 export { SubmissionFlowModal } from './SubmissionFlowModal.jsx'

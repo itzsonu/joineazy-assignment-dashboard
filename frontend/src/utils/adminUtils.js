@@ -2,8 +2,10 @@ import { ASSIGNMENT_STATUS } from '@/utils/constants'
 import {
   getAssignmentStatusForStudent,
   getCalendarDayDiff,
+  isDeadlinePast,
   isValidGoogleDriveUrl,
   isValidOneDriveUrl,
+  makeGroupSubmissionKey,
   makeSubmissionKey,
 } from '@/utils/assignmentUtils'
 
@@ -54,6 +56,155 @@ export function resolveAdminAssignments(
         completionPercentage,
       }
     })
+}
+
+/**
+ * Builds Professor submission-monitoring metrics and drill-down rows for BOTH
+ * Individual and Group assignments directly from existing state (zero fake data).
+ * - Individual: scopes strictly to `assignment.assignedStudentIds`.
+ * - Group: scopes strictly to course groups containing >= 1 assigned student.
+ *   Never counts individual students as separate submissions for Group assignments.
+ */
+export function buildProfessorAssignmentMonitoring(
+  assignment,
+  { groups = [], usersById = {}, submissionsByKey = {}, nowMs = Date.now() } = {},
+) {
+  if (!assignment) {
+    return {
+      mode: 'individual',
+      total: 0,
+      submittedCount: 0,
+      pendingCount: 0,
+      percentage: 0,
+      submitted: [],
+      pending: [],
+    }
+  }
+
+  const assignedIds = Array.isArray(assignment.assignedStudentIds)
+    ? [...new Set(assignment.assignedStudentIds)]
+    : []
+  const isOverdueNow = isDeadlinePast(assignment.dueDate, nowMs)
+
+  if (assignment.submissionType === 'group') {
+    const assignedSet = new Set(assignedIds)
+    const eligibleGroups = (Array.isArray(groups) ? groups : []).filter((group) => {
+      if (!group || !assignment.courseId || group.courseId !== assignment.courseId) {
+        return false
+      }
+      const members = Array.isArray(group.memberIds) ? group.memberIds : []
+      return members.some((memberId) => assignedSet.has(memberId))
+    })
+
+    const submitted = []
+    const pending = []
+
+    for (const group of eligibleGroups) {
+      const members = Array.isArray(group.memberIds) ? group.memberIds : []
+      const leaderName = usersById?.[group.leaderId]?.name ?? group.leaderId
+      const memberNames = members.map((id) => usersById?.[id]?.name ?? id)
+      const sub =
+        submissionsByKey[makeGroupSubmissionKey(assignment.id, group.id)] ?? null
+
+      if (sub && sub.submittedAt) {
+        const isLate = Boolean(sub.isLate)
+        submitted.push({
+          id: group.id,
+          name: group.name,
+          leaderId: group.leaderId,
+          leaderName,
+          memberIds: members,
+          memberNames,
+          submittedBy: sub.submittedBy,
+          submittedByName: usersById?.[sub.submittedBy]?.name ?? leaderName,
+          submittedAt: sub.submittedAt,
+          isLate,
+          timingLabel: isLate ? 'Late' : 'On-time',
+          status: 'Submitted',
+          submission: sub,
+        })
+      } else {
+        pending.push({
+          id: group.id,
+          name: group.name,
+          leaderId: group.leaderId,
+          leaderName,
+          memberIds: members,
+          memberNames,
+          deadline: assignment.dueDate,
+          isOverdue: isOverdueNow,
+          status: 'Pending',
+        })
+      }
+    }
+
+    const total = eligibleGroups.length
+    const submittedCount = submitted.length
+    const pendingCount = pending.length
+    const percentage = total > 0 ? Math.round((submittedCount / total) * 100) : 0
+
+    return {
+      mode: 'group',
+      total,
+      submittedCount,
+      pendingCount,
+      percentage,
+      submitted,
+      pending,
+    }
+  }
+
+  // Individual assignment monitoring (strictly assignment.assignedStudentIds).
+  const submitted = []
+  const pending = []
+
+  for (const studentId of assignedIds) {
+    const student = usersById?.[studentId] ?? null
+    const name = student?.name ?? studentId
+    const sub = submissionsByKey[makeSubmissionKey(assignment.id, studentId)] ?? null
+
+    if (sub && sub.submittedAt) {
+      const isLate = Boolean(sub.isLate)
+      submitted.push({
+        id: studentId,
+        studentId,
+        name,
+        email: student?.email ?? '',
+        student,
+        submittedAt: sub.submittedAt,
+        isLate,
+        timingLabel: isLate ? 'Late' : 'On-time',
+        status: 'Submitted',
+        submission: sub,
+      })
+    } else {
+      pending.push({
+        id: studentId,
+        studentId,
+        name,
+        email: student?.email ?? '',
+        student,
+        deadline: assignment.dueDate,
+        isOverdue: isOverdueNow,
+        status: 'Pending',
+      })
+    }
+  }
+
+  const total = assignedIds.length
+  const submittedCount = submitted.length
+  const pendingCount = pending.length
+  const percentage = total > 0 ? Math.round((submittedCount / total) * 100) : 0
+
+  return {
+    mode: 'individual',
+    total,
+    submittedCount,
+    pendingCount,
+    percentage,
+    submitted,
+    pending,
+  }
 }
 
 /**
