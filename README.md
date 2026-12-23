@@ -125,24 +125,30 @@ Any non-empty password works for a seeded email matching the selected portal tab
 
 ### Installation & Local Dev
 
+The React application lives inside the **`frontend/`** directory.
+
 ```bash
 git clone https://github.com/itzsonu/joineazy-assignment-dashboard.git
-cd joineazy-assignment-dashboard
+cd joineazy-assignment-dashboard/frontend
 npm install
 npm run dev
 ```
 
 Open **http://localhost:5173/** in your browser.
 
-### Scripts
+### Scripts (run from `frontend/`)
 
 | Command | Purpose |
 | :--- | :--- |
 | `npm run dev` | Start the Vite development server |
-| `npm run build` | Create production build in `dist/` |
+| `npm run build` | Create production build in `frontend/dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint across all `.js` and `.jsx` files |
-| `npm test` | Run the **22 automated tests** in `tests/joineazy.test.mjs` using built-in `node:test` |
+| `npm test` | Run the **22 automated tests** in `frontend/tests/joineazy.test.mjs` using built-in `node:test` |
+
+### Vercel Deployment Note
+
+Because the React application resides in `frontend/`, configure the Vercel project's **Root Directory** setting to `frontend`. The SPA rewrite configuration (`/(.*) → /index.html`) is stored in `frontend/vercel.json`.
 
 ### Automated Test Suite (`tests/joineazy.test.mjs`)
 
@@ -174,109 +180,112 @@ The top-level error fallback provides an explicit **Reset Demo Data** action. It
 
 ```text
 joineazy/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── assets/
-│   │   ├── icons/
-│   │   │   ├── GoogleDriveIcon.jsx
-│   │   │   └── index.js
-│   │   └── illustrations/
-│   │       ├── EmptyTrayIllustration.jsx
-│   │       └── index.js
-│   ├── components/
-│   │   ├── admin/
-│   │   │   ├── AdminEmptyState.jsx
-│   │   │   ├── AssignmentFormDrawer.jsx
-│   │   │   ├── DeleteAssignmentModal.jsx
-│   │   │   └── index.js
-│   │   ├── common/
-│   │   │   ├── AccountSearchSelect.jsx
-│   │   │   ├── Avatar.jsx
-│   │   │   ├── DriveLinkChip.jsx
-│   │   │   ├── ErrorBoundary.jsx
-│   │   │   ├── Logo.jsx
-│   │   │   ├── ModalShell.jsx
-│   │   │   ├── ProgressRing.jsx
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   ├── PublicOnlyRoute.jsx
-│   │   │   ├── StatusBadge.jsx
-│   │   │   ├── ThemeToggle.jsx
-│   │   │   └── index.js
-│   │   └── student/
-│   │       ├── AssignmentRowCard.jsx
-│   │       ├── StudentEmptyState.jsx
-│   │       ├── StudentNotificationBell.jsx
-│   │       ├── SubmissionFlowModal.jsx
-│   │       ├── SubmissionReceiptModal.jsx
-│   │       └── index.js
-│   ├── context/
-│   │   ├── AssignmentContext.jsx
-│   │   ├── assignmentContextValue.js
-│   │   ├── AuthContext.jsx
-│   │   ├── authContextValue.js
-│   │   ├── NotificationContext.jsx
-│   │   ├── notificationContextValue.js
-│   │   ├── ThemeContext.jsx
-│   │   ├── themeContextValue.js
-│   │   ├── ToastContext.jsx
-│   │   ├── toastContextValue.js
-│   │   └── index.js
-│   ├── data/
-│   │   ├── assignments.js
-│   │   ├── users.js
-│   │   └── index.js
-│   ├── hooks/
-│   │   ├── useAssignments.js
-│   │   ├── useAuth.js
-│   │   ├── useEscapeKey.js
-│   │   ├── useFocusTrap.js
-│   │   ├── useNotifications.js
-│   │   ├── useTheme.js
-│   │   ├── useToast.js
-│   │   └── index.js
-│   ├── layouts/
-│   │   ├── AdminLayout.jsx
-│   │   ├── StudentLayout.jsx
-│   │   └── index.js
-│   ├── pages/
-│   │   ├── admin/
-│   │   │   ├── AdminAssignmentMonitoringPage.jsx
-│   │   │   ├── AdminAssignmentsPage.jsx
-│   │   │   ├── AdminDashboardPage.jsx
-│   │   │   ├── AdminStudentsPage.jsx
-│   │   │   └── index.js
-│   │   ├── auth/
-│   │   │   ├── LoginPage.jsx
-│   │   │   └── index.js
-│   │   └── student/
-│   │       ├── StudentArchivePage.jsx
-│   │       ├── StudentAssignmentDetailPage.jsx
-│   │       ├── StudentAssignmentsPage.jsx
-│   │       ├── StudentOverviewPage.jsx
-│   │       └── index.js
-│   ├── services/
-│   │   ├── assignmentService.js
-│   │   ├── authService.js
-│   │   ├── notificationService.js
-│   │   ├── submissionService.js
-│   │   └── index.js
-│   ├── utils/
-│   │   ├── adminUtils.js
-│   │   ├── assignmentUtils.js
-│   │   ├── constants.js
-│   │   ├── demoReset.js
-│   │   └── index.js
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-├── tests/
-│   └── joineazy.test.mjs
-├── eslint.config.js
-├── index.html
-├── package.json
-├── vercel.json
-└── vite.config.js
+├── .gitignore
+├── README.md
+└── frontend/
+    ├── public/
+    │   └── favicon.svg
+    ├── src/
+    │   ├── assets/
+    │   │   ├── icons/
+    │   │   │   ├── GoogleDriveIcon.jsx
+    │   │   │   └── index.js
+    │   │   └── illustrations/
+    │   │       ├── EmptyTrayIllustration.jsx
+    │   │       └── index.js
+    │   ├── components/
+    │   │   ├── admin/
+    │   │   │   ├── AdminEmptyState.jsx
+    │   │   │   ├── AssignmentFormDrawer.jsx
+    │   │   │   ├── DeleteAssignmentModal.jsx
+    │   │   │   └── index.js
+    │   │   ├── common/
+    │   │   │   ├── AccountSearchSelect.jsx
+    │   │   │   ├── Avatar.jsx
+    │   │   │   ├── DriveLinkChip.jsx
+    │   │   │   ├── ErrorBoundary.jsx
+    │   │   │   ├── Logo.jsx
+    │   │   │   ├── ModalShell.jsx
+    │   │   │   ├── ProgressRing.jsx
+    │   │   │   ├── ProtectedRoute.jsx
+    │   │   │   ├── PublicOnlyRoute.jsx
+    │   │   │   ├── StatusBadge.jsx
+    │   │   │   ├── ThemeToggle.jsx
+    │   │   │   └── index.js
+    │   │   └── student/
+    │   │       ├── AssignmentRowCard.jsx
+    │   │       ├── StudentEmptyState.jsx
+    │   │       ├── StudentNotificationBell.jsx
+    │   │       ├── SubmissionFlowModal.jsx
+    │   │       ├── SubmissionReceiptModal.jsx
+    │   │       └── index.js
+    │   ├── context/
+    │   │   ├── AssignmentContext.jsx
+    │   │   ├── assignmentContextValue.js
+    │   │   ├── AuthContext.jsx
+    │   │   ├── authContextValue.js
+    │   │   ├── NotificationContext.jsx
+    │   │   ├── notificationContextValue.js
+    │   │   ├── ThemeContext.jsx
+    │   │   ├── themeContextValue.js
+    │   │   ├── ToastContext.jsx
+    │   │   ├── toastContextValue.js
+    │   │   └── index.js
+    │   ├── data/
+    │   │   ├── assignments.js
+    │   │   ├── users.js
+    │   │   └── index.js
+    │   ├── hooks/
+    │   │   ├── useAssignments.js
+    │   │   ├── useAuth.js
+    │   │   ├── useEscapeKey.js
+    │   │   ├── useFocusTrap.js
+    │   │   ├── useNotifications.js
+    │   │   ├── useTheme.js
+    │   │   ├── useToast.js
+    │   │   └── index.js
+    │   ├── layouts/
+    │   │   ├── AdminLayout.jsx
+    │   │   ├── StudentLayout.jsx
+    │   │   └── index.js
+    │   ├── pages/
+    │   │   ├── admin/
+    │   │   │   ├── AdminAssignmentMonitoringPage.jsx
+    │   │   │   ├── AdminAssignmentsPage.jsx
+    │   │   │   ├── AdminDashboardPage.jsx
+    │   │   │   ├── AdminStudentsPage.jsx
+    │   │   │   └── index.js
+    │   │   ├── auth/
+    │   │   │   ├── LoginPage.jsx
+    │   │   │   └── index.js
+    │   │   └── student/
+    │   │       ├── StudentArchivePage.jsx
+    │   │       ├── StudentAssignmentDetailPage.jsx
+    │   │       ├── StudentAssignmentsPage.jsx
+    │   │       ├── StudentOverviewPage.jsx
+    │   │       └── index.js
+    │   ├── services/
+    │   │   ├── assignmentService.js
+    │   │   ├── authService.js
+    │   │   ├── notificationService.js
+    │   │   ├── submissionService.js
+    │   │   └── index.js
+    │   ├── utils/
+    │   │   ├── adminUtils.js
+    │   │   ├── assignmentUtils.js
+    │   │   ├── constants.js
+    │   │   ├── demoReset.js
+    │   │   └── index.js
+    │   ├── App.jsx
+    │   ├── index.css
+    │   └── main.jsx
+    ├── tests/
+    │   └── joineazy.test.mjs
+    ├── eslint.config.js
+    ├── index.html
+    ├── package.json
+    ├── vercel.json
+    └── vite.config.js
 ```
 
 ---
