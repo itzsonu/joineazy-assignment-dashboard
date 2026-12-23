@@ -18,6 +18,7 @@ import {
 import { computeAdminDashboardStats } from '@/utils/adminUtils'
 import {
   ASSIGNMENT_STATUS,
+  ASSIGNMENT_TARGETS,
   ROUTES,
   getAdminCourseAssignmentsRoute,
   getAdminMonitoringRoute,
@@ -153,9 +154,14 @@ export function AdminDashboardPage() {
       payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
     })
     if (result.ok) {
+      const count = result.assignment.assignedStudentIds.length
+      const audience =
+        result.assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+          ? `all ${count} students`
+          : `${count} selected ${count === 1 ? 'student' : 'students'}`
       showToast({
         variant: 'success',
-        message: `Published ${result.assignment.courseCode} to ${result.assignment.assignedStudentIds.length} students`,
+        message: `Published ${result.assignment.courseCode} to ${audience}`,
       })
     }
     return result
@@ -202,7 +208,10 @@ export function AdminDashboardPage() {
             Faculty Overview
           </h1>
           <p className="mt-1 text-sm text-text-umber">
-            {currentUser?.name} · Fall 2026 · Showing only assignments you created
+            <span className="je-snow-name font-medium text-text-ink">
+              {currentUser?.name}
+            </span>{' '}
+            · Fall 2026 · Showing only assignments you created
           </p>
         </div>
 
@@ -513,7 +522,9 @@ export function AdminDashboardPage() {
                       <Avatar user={item.student} size="sm" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-text-ink">
-                          {item.studentName}
+                          <span className="je-snow-name truncate">
+                            {item.studentName}
+                          </span>
                         </p>
                         <p className="truncate text-xs text-text-umber">
                           <span className="je-code mr-1.5 text-[11px] font-medium">

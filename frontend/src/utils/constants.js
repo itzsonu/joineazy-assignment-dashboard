@@ -27,6 +27,11 @@ export const SUBMISSION_TYPES = Object.freeze({
   GROUP: 'group',
 })
 
+export const ASSIGNMENT_TARGETS = Object.freeze({
+  ALL: 'all',
+  SELECTED: 'selected',
+})
+
 export const ROUTES = Object.freeze({
   LOGIN: '/login',
   REGISTER: '/register',

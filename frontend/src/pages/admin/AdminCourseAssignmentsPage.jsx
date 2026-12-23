@@ -28,7 +28,7 @@ import {
   isDeadlinePast,
   isValidOneDriveUrl,
 } from '@/utils/assignmentUtils'
-import { ROUTES, SUBMISSION_TYPES } from '@/utils/constants'
+import { ASSIGNMENT_TARGETS, ROUTES, SUBMISSION_TYPES } from '@/utils/constants'
 
 function DeadlineStatusBadge({ dueDate }) {
   const overdue = isDeadlinePast(dueDate)
@@ -164,9 +164,19 @@ export function AdminCourseAssignmentsPage() {
       professorId: currentUser.id,
     })
     if (result.ok) {
+      const transfers = result.groupChanges?.transferredLeaders ?? []
+      const removedGroups = result.groupChanges?.removedGroupIds ?? []
+      let suffix = ''
+      if (transfers.length > 0) {
+        const nextLeaderName =
+          usersById?.[transfers[0].newLeaderId]?.name ?? transfers[0].newLeaderId
+        suffix = ` · ${transfers[0].groupName} leadership transferred to ${nextLeaderName}`
+      } else if (removedGroups.length > 0) {
+        suffix = ' · empty group removed'
+      }
       showToast({
         variant: 'success',
-        message: `${student.name} removed from ${course.code}`,
+        message: `${student.name} removed from ${course.code}${suffix}`,
       })
     } else {
       showToast({
@@ -305,6 +315,17 @@ export function AdminCourseAssignmentsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <SubmissionTypeBadge type={assignment.submissionType} />
                     <DeadlineStatusBadge dueDate={assignment.dueDate} />
+                    <span
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                        assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+                          ? 'border-status-neutral-border bg-status-neutral-bg text-status-neutral-text'
+                          : 'border-accent-terracotta-border bg-accent-terracotta-soft text-accent-terracotta-text'
+                      }`}
+                    >
+                      {assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+                        ? `All Students (${assignment.assignedCount})`
+                        : `Selected Students (${assignment.assignedCount})`}
+                    </span>
                   </div>
 
                   <h2 className="text-base font-semibold break-words text-text-ink">
@@ -490,6 +511,7 @@ export function AdminCourseAssignmentsPage() {
                   label={link.label}
                   url={link.url}
                   isDemoPlaceholder={link.isDemoPlaceholder}
+                  placeholderProvider={link.placeholderProvider}
                 />
               ))}
 
@@ -527,6 +549,9 @@ export function AdminCourseAssignmentsPage() {
         mode={formState.mode}
         course={course}
         assignment={formState.assignment}
+        enrolledStudents={students.filter((s) =>
+          course.enrolledStudentIds.includes(s.id),
+        )}
         onClose={() =>
           setFormState({ open: false, mode: 'create', assignment: null })
         }

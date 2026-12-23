@@ -79,7 +79,7 @@ export function SubmissionReceiptModal({
             <dt className="text-text-ash">Student</dt>
             <dd className="flex items-center gap-2 font-medium text-text-ink">
               <Avatar user={student} size="sm" />
-              <span>{student?.name ?? submission.studentId}</span>
+              <span className="je-snow-name">{student?.name ?? submission.studentId}</span>
               <span className="je-code text-[11px] text-text-ash">
                 ({student?.id ?? submission.studentId})
               </span>
@@ -88,7 +88,7 @@ export function SubmissionReceiptModal({
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <dt className="text-text-ash">Instructor</dt>
             <dd className="font-medium text-text-ink">
-              {assignment.instructorName}
+              <span className="je-snow-name">{assignment.instructorName}</span>
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4 px-4 py-3">

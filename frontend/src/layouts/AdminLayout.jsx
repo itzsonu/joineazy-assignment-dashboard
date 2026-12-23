@@ -84,7 +84,9 @@ export function AdminLayout() {
             <Avatar user={currentUser} size="lg" />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[#FAF9F6]">
-                {currentUser?.name}
+                <span className="je-snow-name je-snow-on-dark truncate">
+                  {currentUser?.name}
+                </span>
               </p>
               <p className="je-code truncate text-[10px] text-[#FAF9F6]/70">
                 {currentUser?.id} · Faculty
@@ -253,7 +255,9 @@ export function AdminLayout() {
                 <Avatar user={currentUser} size="lg" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[#FAF9F6]">
-                    {currentUser?.name}
+                    <span className="je-snow-name je-snow-on-dark truncate">
+                      {currentUser?.name}
+                    </span>
                   </p>
                   <p className="je-code truncate text-[10px] text-[#FAF9F6]/70">
                     {currentUser?.id} · Faculty

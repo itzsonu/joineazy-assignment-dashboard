@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/constants'
+import { inferLegacyAssignmentTarget } from '@/services/assignmentService'
 
 const DEFAULT_TERM = 'Fall 2026'
 
@@ -159,12 +160,19 @@ export function migrateCoursesFromAssignments(existingCourses = [], assignments 
     const matchedCourse = coursesByCode.get(code)
     if (!matchedCourse) return assignment
 
-    if (assignment.courseId === matchedCourse.id) return assignment
+    const needsCourseId = assignment.courseId !== matchedCourse.id
+    const inferredTarget = inferLegacyAssignmentTarget(assignment, matchedCourse)
+    const needsTarget =
+      assignment.assignmentTarget !== 'all' &&
+      assignment.assignmentTarget !== 'selected'
+
+    if (!needsCourseId && !needsTarget) return assignment
     assignmentsChanged = true
     return {
       ...assignment,
       courseId: matchedCourse.id,
       courseCode: assignment.courseCode || matchedCourse.code,
+      assignmentTarget: needsTarget ? inferredTarget : assignment.assignmentTarget,
     }
   })
 

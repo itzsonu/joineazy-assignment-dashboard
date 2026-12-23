@@ -47,7 +47,7 @@ function contrastRatio(hexA, hexB) {
 // Load real repository modules once with clean @/ alias mapping.
 const constantsUrl = pathToFileURL(path.join(ROOT, 'src/utils/constants.js')).href
 const constants = await import(constantsUrl)
-const { ROLES, STORAGE_KEYS, THEMES, ASSIGNMENT_STATUS, SORT_OPTIONS } = constants
+const { ROLES, STORAGE_KEYS, THEMES, ASSIGNMENT_STATUS, ASSIGNMENT_TARGETS, SORT_OPTIONS } = constants
 
 const usersLoaded = await loadModuleWithAliases('src/data/users.js', {
   '@/utils/constants': constantsUrl,
@@ -99,6 +99,7 @@ const notifSvc = notifSvcLoaded.mod
 
 const courseSvcLoaded = await loadModuleWithAliases('src/services/courseService.js', {
   '@/utils/constants': constantsUrl,
+  '@/services/assignmentService': assignSvcLoaded.url,
 })
 const courseSvc = courseSvcLoaded.mod
 
@@ -1414,8 +1415,8 @@ describe('Round 2 Critical Bug Fix Regressions (Bugs 1–8)', () => {
 describe('Critical Bug Fix Phase 2 Regressions (Priorities 1–5)', () => {
   it('shows newly enrolled students existing course assignments and hides unenrolled courses (Priority 1)', () => {
     const assignments = [
-      { id: 'A1', courseId: 'course-cs-401', courseCode: 'CS-401', title: 'CS401 Lab', instructorId: 'AD-01', dueDate: '2027-01-10T23:59:00Z', assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
-      { id: 'A2', courseId: 'course-se-310', courseCode: 'SE-310', title: 'SE310 Lab', instructorId: 'AD-02', dueDate: '2027-01-12T23:59:00Z', assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
+      { id: 'A1', courseId: 'course-cs-401', courseCode: 'CS-401', title: 'CS401 Lab', instructorId: 'AD-01', dueDate: '2027-01-10T23:59:00Z', assignmentTarget: ASSIGNMENT_TARGETS.ALL, assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
+      { id: 'A2', courseId: 'course-se-310', courseCode: 'SE-310', title: 'SE310 Lab', instructorId: 'AD-02', dueDate: '2027-01-12T23:59:00Z', assignmentTarget: ASSIGNMENT_TARGETS.ALL, assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
     ]
     const courses = [
       { id: 'course-cs-401', code: 'CS-401', enrolledStudentIds: ['ST-2026-01', 'ST-2026-06'] },
@@ -1490,13 +1491,23 @@ describe('Critical Bug Fix Phase 2 Regressions (Priorities 1–5)', () => {
     assert.equal(assignUtils.formatDriveLinkCount(2, { hasOneDrive: true, hasDrive: true }), '2 resource links')
   })
 
-  it('seeds a consistent fresh-install Group assignment, leader/member group, OneDrive link, and ack without duplicating on refresh (Priority 5)', () => {
+  it('seeds a consistent fresh-install Group assignment, leader/member group, pending OneDrive placeholder, and ack without duplicating on refresh (Priority 5)', () => {
     const assignmentsFirst = assignSvc.loadAssignmentsList()
     const groupsFirst = groupSvc.loadGroupsList()
     const subsFirst = subSvc.loadSubmissionsMap()
 
-    assert.equal(assignmentsFirst.some((a) => a.id === 'CS-401-GRP' && a.submissionType === 'group'), true)
-    assert.equal(assignUtils.isValidOneDriveUrl(SEEDED_GROUP_ASSIGNMENTS[0].oneDriveLink), true)
+    const grpAssign = assignmentsFirst.find((a) => a.id === 'CS-401-GRP')
+    assert.ok(grpAssign)
+    assert.equal(grpAssign.submissionType, 'group')
+    assert.equal(grpAssign.assignmentTarget, ASSIGNMENT_TARGETS.ALL)
+    assert.equal(SEEDED_GROUP_ASSIGNMENTS[0].oneDriveLink, '')
+    assert.equal(assignUtils.isValidOneDriveUrl('https://onedrive.live.com/'), false)
+    assert.equal(
+      grpAssign.driveLinks.some(
+        (l) => l.isDemoPlaceholder && l.placeholderProvider === 'onedrive',
+      ),
+      true,
+    )
     assert.equal(groupsFirst.length, SEEDED_GROUPS.length)
     assert.equal(groupsFirst[0].memberIds.length, 2)
     assert.ok(subsFirst[Object.keys(SEEDED_GROUP_SUBMISSIONS)[0]])
@@ -1506,5 +1517,287 @@ describe('Critical Bug Fix Phase 2 Regressions (Priorities 1–5)', () => {
     const groupsSecond = groupSvc.loadGroupsList()
     assert.equal(assignmentsSecond.length, assignmentsFirst.length)
     assert.equal(groupsSecond.length, groupsFirst.length)
+  })
+})
+
+describe('Critical Regression Fix Phase 3 (Targeting, Group Leadership & OneDrive Honesty)', () => {
+  it('shows Selected Students assignments only to explicitly selected enrolled students (Priority 1)', () => {
+    const courses = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      },
+    ]
+    const selectedOnly = {
+      id: 'CS-401-SEL',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Aarav Directed Reading',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-15T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+      assignedStudentIds: ['ST-2026-01'],
+      driveLinks: [],
+    }
+
+    const aaravList = assignUtils.resolveStudentAssignments(
+      [selectedOnly],
+      {},
+      'ST-2026-01',
+      usersById,
+      REF_NOW,
+      [],
+      courses,
+    )
+    const mayaList = assignUtils.resolveStudentAssignments(
+      [selectedOnly],
+      {},
+      'ST-2026-02',
+      usersById,
+      REF_NOW,
+      [],
+      courses,
+    )
+    assert.deepEqual(aaravList.map((a) => a.id), ['CS-401-SEL'])
+    assert.deepEqual(mayaList.map((a) => a.id), [])
+
+    const [adminView] = adminUtils.resolveAdminAssignments(
+      [selectedOnly],
+      {},
+      'AD-01',
+      usersById,
+      REF_NOW,
+      [],
+      courses,
+    )
+    assert.equal(adminView.assignmentTarget, ASSIGNMENT_TARGETS.SELECTED)
+    assert.equal(adminView.assignedCount, 1)
+  })
+
+  it('includes newly enrolled students for All assignments but excludes them from Selected assignments (Priority 1)', () => {
+    const coursesAfterEnroll = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-06'],
+      },
+    ]
+    const allAssign = {
+      id: 'CS-401-ALL',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-15T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02'],
+      driveLinks: [],
+    }
+    const selectedAssign = {
+      id: 'CS-401-SEL',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-15T23:59:00Z',
+      assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+      assignedStudentIds: ['ST-2026-01'],
+      driveLinks: [],
+    }
+
+    const newStudentVisible = assignUtils.resolveStudentAssignments(
+      [allAssign, selectedAssign],
+      {},
+      'ST-2026-06',
+      usersById,
+      REF_NOW,
+      [],
+      coursesAfterEnroll,
+    )
+    assert.deepEqual(newStudentVisible.map((a) => a.id), ['CS-401-ALL'])
+
+    // Removing Aarav from course excludes him from Selected assignment as well.
+    const coursesAfterRemove = [
+      {
+        id: 'course-cs-401',
+        code: 'CS-401',
+        enrolledStudentIds: ['ST-2026-02', 'ST-2026-06'],
+      },
+    ]
+    assert.deepEqual(
+      assignUtils.getEffectiveAssignedStudentIds(selectedAssign, coursesAfterRemove),
+      [],
+    )
+  })
+
+  it('migrates legacy assignments safely without widening subsets and upgrades bare OneDrive homepage (Priorities 1 & 4)', () => {
+    window.localStorage.setItem(
+      STORAGE_KEYS.COURSES,
+      JSON.stringify([
+        {
+          id: 'course-cs-401',
+          code: 'CS-401',
+          title: 'Distributed Systems',
+          term: 'Fall 2026',
+          instructorId: 'AD-01',
+          enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04', 'ST-2026-05'],
+        },
+        {
+          id: 'course-cs-412',
+          code: 'CS-412',
+          title: 'Graph Machine Learning Seminar',
+          term: 'Fall 2026',
+          instructorId: 'AD-01',
+          enrolledStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-05'],
+        },
+      ]),
+    )
+    window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '2')
+    window.localStorage.setItem(
+      STORAGE_KEYS.ASSIGNMENTS,
+      JSON.stringify([
+        {
+          id: 'CS-401',
+          courseId: 'course-cs-401',
+          courseCode: 'CS-401',
+          title: 'Full Cohort',
+          instructorId: 'AD-01',
+          dueDate: '2027-01-10T23:59:00Z',
+          assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04', 'ST-2026-05'],
+          driveLinks: [],
+        },
+        {
+          id: 'CS-401-CUSTOM',
+          courseId: 'course-cs-401',
+          courseCode: 'CS-401',
+          title: 'Aarav Only Legacy',
+          instructorId: 'AD-01',
+          dueDate: '2027-01-12T23:59:00Z',
+          assignedStudentIds: ['ST-2026-01'],
+          driveLinks: [],
+        },
+        {
+          id: 'CS-412',
+          courseId: 'course-cs-412',
+          courseCode: 'CS-412',
+          title: 'GNN Seminar',
+          instructorId: 'AD-01',
+          dueDate: '2027-01-18T23:59:00Z',
+          assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-05'],
+          driveLinks: [],
+        },
+        {
+          id: 'CS-401-GRP',
+          courseId: 'course-cs-401',
+          courseCode: 'CS-401',
+          title: 'Raft Group',
+          instructorId: 'AD-01',
+          dueDate: '2027-01-15T23:59:00Z',
+          assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04', 'ST-2026-05'],
+          oneDriveLink: 'https://onedrive.live.com/',
+          submissionType: 'group',
+          driveLinks: [],
+        },
+      ]),
+    )
+
+    const migrated = assignSvc.loadAssignmentsList()
+    const byId = Object.fromEntries(migrated.map((a) => [a.id, a]))
+
+    assert.equal(byId['CS-401'].assignmentTarget, ASSIGNMENT_TARGETS.ALL)
+    assert.equal(byId['CS-401-CUSTOM'].assignmentTarget, ASSIGNMENT_TARGETS.SELECTED)
+    assert.equal(byId['CS-412'].assignmentTarget, ASSIGNMENT_TARGETS.SELECTED)
+    assert.equal(byId['CS-401-GRP'].assignmentTarget, ASSIGNMENT_TARGETS.ALL)
+    assert.equal(byId['CS-401-GRP'].oneDriveLink, '')
+    assert.equal(
+      byId['CS-401-GRP'].driveLinks.some(
+        (l) => l.isDemoPlaceholder && l.placeholderProvider === 'onedrive',
+      ),
+      true,
+    )
+  })
+
+  it('transfers leadership on leader removal, keeps group on non-leader removal, and deletes empty group (Priority 2)', () => {
+    const initialGroups = [
+      {
+        id: 'grp-1',
+        courseId: 'course-cs-401',
+        name: 'Team Raft',
+        leaderId: 'ST-2026-01',
+        memberIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      },
+      {
+        id: 'grp-other-course',
+        courseId: 'course-se-310',
+        name: 'Other Course Team',
+        leaderId: 'ST-2026-01',
+        memberIds: ['ST-2026-01', 'ST-2026-04'],
+      },
+    ]
+
+    // 1. Remove non-leader (ST-2026-03) -> leader stays ST-2026-01, other course untouched.
+    const afterNonLeader = groupSvc.removeStudentFromCourseGroups(
+      initialGroups,
+      'course-cs-401',
+      'ST-2026-03',
+    )
+    assert.equal(afterNonLeader.changed, true)
+    assert.equal(afterNonLeader.transferredLeaders.length, 0)
+    assert.equal(afterNonLeader.removedGroupIds.length, 0)
+    const grpAfterMember = afterNonLeader.groups.find((g) => g.id === 'grp-1')
+    assert.equal(grpAfterMember.leaderId, 'ST-2026-01')
+    assert.deepEqual(grpAfterMember.memberIds, ['ST-2026-01', 'ST-2026-02'])
+    assert.deepEqual(
+      afterNonLeader.groups.find((g) => g.id === 'grp-other-course').memberIds,
+      ['ST-2026-01', 'ST-2026-04'],
+    )
+
+    // 2. Remove leader (ST-2026-01) -> leadership transfers to first remaining member (ST-2026-02).
+    const afterLeader = groupSvc.removeStudentFromCourseGroups(
+      afterNonLeader.groups,
+      'course-cs-401',
+      'ST-2026-01',
+    )
+    assert.equal(afterLeader.transferredLeaders.length, 1)
+    assert.equal(afterLeader.transferredLeaders[0].newLeaderId, 'ST-2026-02')
+    const grpAfterLeader = afterLeader.groups.find((g) => g.id === 'grp-1')
+    assert.equal(grpAfterLeader.leaderId, 'ST-2026-02')
+    assert.deepEqual(grpAfterLeader.memberIds, ['ST-2026-02'])
+
+    // Removed former leader cannot acknowledge future group assignment; new leader CAN.
+    const futureGroupAssignment = {
+      id: 'CS-401-GRP-2',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      dueDate: '2027-01-25T23:59:00Z',
+      submissionType: 'group',
+    }
+    const blocked = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: futureGroupAssignment,
+      group: grpAfterLeader,
+      studentId: 'ST-2026-01',
+      submissionsByKey: {},
+    })
+    assert.equal(blocked.ok, false)
+
+    const allowed = assignUtils.acknowledgeGroupSubmissionRecord({
+      assignment: futureGroupAssignment,
+      group: grpAfterLeader,
+      studentId: 'ST-2026-02',
+      submissionsByKey: {},
+      nowMs: new Date('2027-01-20T12:00:00Z').getTime(),
+    })
+    assert.equal(allowed.ok, true)
+    assert.equal(allowed.submission.submittedBy, 'ST-2026-02')
+
+    // 3. Remove last remaining member (ST-2026-02) -> empty group removed, submission record preserved.
+    const afterLast = groupSvc.removeStudentFromCourseGroups(
+      afterLeader.groups,
+      'course-cs-401',
+      'ST-2026-02',
+    )
+    assert.deepEqual(afterLast.removedGroupIds, ['grp-1'])
+    assert.equal(afterLast.groups.some((g) => g.id === 'grp-1'), false)
+    assert.equal(afterLast.groups.some((g) => g.id === 'grp-other-course'), true)
+    assert.ok(allowed.submissionsByKey[allowed.key])
   })
 })

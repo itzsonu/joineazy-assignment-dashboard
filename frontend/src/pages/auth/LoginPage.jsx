@@ -444,7 +444,7 @@ export function LoginPage() {
                       setPassword(event.target.value)
                       if (authError) clearAuthError()
                     }}
-                    placeholder="Enter any password for demo"
+                    placeholder="Enter password"
                     aria-invalid={passwordHasError}
                     className={`w-full rounded-[8px] border bg-surface-white px-3 py-2 pr-10 text-sm text-text-ink placeholder:text-text-ash disabled:bg-canvas-ivory disabled:opacity-70 ${
                       passwordHasError
@@ -470,6 +470,14 @@ export function LoginPage() {
                     {authError.message}
                   </p>
                 )}
+                <p className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-brand-sage-border bg-brand-sage-soft px-2.5 py-1.5 text-[11px] text-text-umber">
+                  <span>
+                    Seeded demo accounts password:{' '}
+                    <code className="je-code rounded bg-surface-white px-1.5 py-0.5 font-semibold text-brand-pine">
+                      joineazy-demo
+                    </code>
+                  </span>
+                </p>
               </div>
 
               <div className="flex items-center justify-between pt-0.5">
@@ -613,7 +621,9 @@ export function LoginPage() {
                 <Avatar user={selectedSeededAccount} size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-text-ink">
-                    {selectedSeededAccount.name}
+                    <span className="je-snow-name truncate">
+                      {selectedSeededAccount.name}
+                    </span>
                   </p>
                   <p
                     title={selectedSeededAccount.email}

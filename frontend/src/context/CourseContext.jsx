@@ -8,6 +8,11 @@ import {
   saveCoursesList,
   validateCourseForm,
 } from '@/services/courseService'
+import {
+  loadGroupsList,
+  removeStudentFromCourseGroups,
+  saveGroupsList,
+} from '@/services/groupService'
 import { STORAGE_KEYS } from '@/utils/constants'
 import { CourseContext } from './courseContextValue.js'
 
@@ -191,7 +196,9 @@ export function CourseProvider({ children }) {
         return { ok: true, course: target }
       }
 
-      // Removing from course enrolment never deletes historical submissions.
+      // Removing from course enrolment never deletes historical submissions,
+      // but removes the student from all course groups (transferring leadership
+      // or removing empty groups) and updates 'all'/'selected' assignment audiences.
       const updated = {
         ...target,
         enrolledStudentIds: target.enrolledStudentIds.filter((id) => id !== studentId),
@@ -202,7 +209,19 @@ export function CourseProvider({ children }) {
       saveCoursesList(nextCourses)
       setCourses(nextCourses)
       syncCourseEnrollment(courseId, updated.enrolledStudentIds)
-      return { ok: true, course: updated }
+
+      const groupRemoval = removeStudentFromCourseGroups(
+        loadGroupsList(),
+        courseId,
+        studentId,
+      )
+      if (groupRemoval.changed) {
+        saveGroupsList(groupRemoval.groups)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('joineazy:groups-updated'))
+        }
+      }
+      return { ok: true, course: updated, groupChanges: groupRemoval }
     },
     [courses, syncCourseEnrollment],
   )

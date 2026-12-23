@@ -219,7 +219,7 @@ export function CourseFormModal({
                   <Avatar user={student} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-text-ink">
-                      {student.name}
+                      <span className="je-snow-name truncate">{student.name}</span>
                     </p>
                     <p className="je-code text-[10px] text-text-ash">
                       {student.id}

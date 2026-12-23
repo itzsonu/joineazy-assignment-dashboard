@@ -16,7 +16,11 @@ export function Logo({ variant = 'light', roleBadge = null, className = '' }) {
   const strokeColor = isDarkSurface ? '#173B31' : '#FAF9F6'
 
   return (
-    <div className={`inline-flex items-center gap-2.5 ${className}`}>
+    <div
+      className={`je-snow-logo inline-flex items-center gap-2.5 ${
+        isDarkSurface ? 'je-snow-on-dark' : ''
+      } ${className}`}
+    >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 36 36"

@@ -60,7 +60,7 @@ export function CourseEnrollmentModal({
                     <Avatar user={student} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-text-ink">
-                        {student.name}
+                        <span className="je-snow-name truncate">{student.name}</span>
                       </p>
                       <p className="je-code truncate text-[10px] text-text-ash">
                         {student.id} · {student.email}
@@ -80,7 +80,9 @@ export function CourseEnrollmentModal({
             </ul>
           )}
           <p className="text-[11px] text-text-ash">
-            Removing a student from this course preserves all historical submission records.
+            Removing a student removes them from this course&apos;s groups (transferring
+            leadership if needed, or deleting an empty group) while preserving all
+            historical submission records.
           </p>
         </section>
 
@@ -104,7 +106,7 @@ export function CourseEnrollmentModal({
                     <Avatar user={student} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-text-ink">
-                        {student.name}
+                        <span className="je-snow-name truncate">{student.name}</span>
                       </p>
                       <p className="je-code truncate text-[10px] text-text-ash">
                         {student.id} · {student.email}

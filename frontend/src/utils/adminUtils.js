@@ -1,4 +1,4 @@
-import { ASSIGNMENT_STATUS } from '@/utils/constants'
+import { ASSIGNMENT_STATUS, ASSIGNMENT_TARGETS } from '@/utils/constants'
 import {
   findStudentEffectiveSubmission,
   getAssignmentStatusForStudent,
@@ -493,14 +493,17 @@ export function validateAssignmentForm(form) {
     errors.dueDate = 'Enter a valid due date and time.'
   }
 
-  if (!Array.isArray(form.assignedStudentIds) || form.assignedStudentIds.length === 0) {
+  if (
+    form.assignmentTarget !== ASSIGNMENT_TARGETS.ALL &&
+    (!Array.isArray(form.assignedStudentIds) || form.assignedStudentIds.length === 0)
+  ) {
     errors.assignedStudentIds = 'Assign this coursework to at least one student.'
   }
 
   const trimmedOneDrive = String(form.oneDriveLink ?? '').trim()
   if (trimmedOneDrive && !isValidOneDriveUrl(trimmedOneDrive)) {
     errors.oneDriveLink =
-      'Enter a valid HTTPS OneDrive or SharePoint link (onedrive.live.com, 1drv.ms, or *.sharepoint.com).'
+      'Enter a valid HTTPS OneDrive or SharePoint file/folder share link (not the homepage).'
   }
 
   if (
@@ -576,7 +579,7 @@ export function validateCourseAssignmentForm(
     }
   } else if (!isValidOneDriveUrl(trimmedLink)) {
     errors.oneDriveLink =
-      'Enter a valid HTTPS OneDrive or SharePoint link (onedrive.live.com, 1drv.ms, or *.sharepoint.com).'
+      'Enter a valid HTTPS OneDrive or SharePoint file/folder share link (not the homepage).'
   }
 
   if (submissionType !== 'individual' && submissionType !== 'group') {

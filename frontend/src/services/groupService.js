@@ -195,3 +195,75 @@ export function joinGroupRecord({ groups = [], course, groupId, studentId }) {
 
   return { ok: true, group: updated, groups: nextGroups }
 }
+
+/**
+ * Removes a student from all groups belonging to `courseId`:
+ * - Non-leader removed: preserves remaining group & leader unchanged.
+ * - Leader removed with remaining members: transfers leadership to the first remaining member.
+ * - Only one member remains: keeps that member as leader.
+ * - Zero members remain: removes the empty group.
+ * Submission records are intentionally untouched so audit history is preserved.
+ */
+export function removeStudentFromCourseGroups(groups = [], courseId, studentId) {
+  if (!courseId || !studentId || !Array.isArray(groups)) {
+    return {
+      groups: Array.isArray(groups) ? groups : [],
+      changed: false,
+      updatedGroups: [],
+      removedGroupIds: [],
+      transferredLeaders: [],
+    }
+  }
+
+  let changed = false
+  const nextGroups = []
+  const updatedGroups = []
+  const removedGroupIds = []
+  const transferredLeaders = []
+
+  for (const group of groups) {
+    if (
+      !group ||
+      group.courseId !== courseId ||
+      !Array.isArray(group.memberIds) ||
+      !group.memberIds.includes(studentId)
+    ) {
+      nextGroups.push(group)
+      continue
+    }
+
+    changed = true
+    const remainingMembers = group.memberIds.filter((id) => id !== studentId)
+
+    if (remainingMembers.length === 0) {
+      removedGroupIds.push(group.id)
+      continue
+    }
+
+    const wasLeader = group.leaderId === studentId
+    const nextLeaderId = wasLeader ? remainingMembers[0] : group.leaderId
+    const updatedGroup = {
+      ...group,
+      leaderId: nextLeaderId,
+      memberIds: remainingMembers,
+    }
+    nextGroups.push(updatedGroup)
+    updatedGroups.push(updatedGroup)
+    if (wasLeader && nextLeaderId !== studentId) {
+      transferredLeaders.push({
+        groupId: group.id,
+        groupName: group.name,
+        previousLeaderId: studentId,
+        newLeaderId: nextLeaderId,
+      })
+    }
+  }
+
+  return {
+    groups: nextGroups,
+    changed,
+    updatedGroups,
+    removedGroupIds,
+    transferredLeaders,
+  }
+}

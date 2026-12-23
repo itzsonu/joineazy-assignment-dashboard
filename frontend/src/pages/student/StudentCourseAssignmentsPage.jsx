@@ -178,6 +178,7 @@ export function StudentCourseAssignmentsPage() {
         assignmentId: confirmTarget.id,
         group: myGroup,
         studentId: currentUser.id,
+        courses,
       })
       : confirmSubmission({
         assignmentId: confirmTarget.id,
@@ -226,7 +227,10 @@ export function StudentCourseAssignmentsPage() {
             {course.title}
           </h1>
           <p className="mt-1 text-sm text-text-umber">
-            {instructorName} · {courseAssignments.length}{' '}
+            <span className="je-snow-name font-medium text-text-ink">
+              {instructorName}
+            </span>{' '}
+            · {courseAssignments.length}{' '}
             {courseAssignments.length === 1 ? 'assignment' : 'assignments'}
           </p>
         </header>
@@ -276,7 +280,7 @@ export function StudentCourseAssignmentsPage() {
                   </h3>
                   <p className="text-xs text-text-umber">
                     Leader:{' '}
-                    <strong className="font-semibold text-text-ink">
+                    <strong className="je-snow-name font-semibold text-text-ink">
                       {usersById?.[myGroup.leaderId]?.name ?? myGroup.leaderId}
                     </strong>{' '}
                     · {myGroup.memberIds.length}{' '}
@@ -303,7 +307,9 @@ export function StudentCourseAssignmentsPage() {
                     <Avatar user={member} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-semibold text-text-ink">
-                        {member?.name ?? memberId}
+                        <span className="je-snow-name truncate">
+                          {member?.name ?? memberId}
+                        </span>
                         {isMe ? ' (You)' : ''}
                       </p>
                       <p className="je-code text-[10px] text-text-ash">
@@ -345,9 +351,6 @@ export function StudentCourseAssignmentsPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {courseGroups.map((group) => {
               const leader = usersById?.[group.leaderId]
-              const memberNames = group.memberIds
-                .map((id) => usersById?.[id]?.name ?? id)
-                .join(', ')
               return (
                 <article
                   key={group.id}
@@ -365,10 +368,21 @@ export function StudentCourseAssignmentsPage() {
                     </div>
                     <p className="inline-flex items-center gap-1 text-xs text-accent-terracotta-text">
                       <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      Leader: {leader?.name ?? group.leaderId}
+                      Leader:{' '}
+                      <span className="je-snow-name font-medium">
+                        {leader?.name ?? group.leaderId}
+                      </span>
                     </p>
                     <p className="text-[11px] leading-relaxed text-text-ash">
-                      Members: {memberNames}
+                      Members:{' '}
+                      {group.memberIds.map((id, idx) => (
+                        <span key={id}>
+                          {idx > 0 ? ', ' : ''}
+                          <span className="je-snow-name">
+                            {usersById?.[id]?.name ?? id}
+                          </span>
+                        </span>
+                      ))}
                     </p>
                   </div>
 
@@ -508,7 +522,11 @@ export function StudentCourseAssignmentsPage() {
                           aria-hidden="true"
                         />
                         <span>
-                          Acknowledged by {ackLeaderName} on{' '}
+                          Acknowledged by{' '}
+                          <span className="je-snow-name font-semibold">
+                            {ackLeaderName}
+                          </span>{' '}
+                          on{' '}
                           <span className="font-tabular">
                             {formatTimestamp(groupSubmission.submittedAt)}
                           </span>
@@ -520,12 +538,21 @@ export function StudentCourseAssignmentsPage() {
                       myGroup ? (
                         <div className="rounded-[8px] border border-brand-sage-border bg-brand-sage-soft px-3 py-2 text-xs text-text-ink">
                           <p className="font-semibold text-brand-pine">
-                            Group: {myGroup.name} · Leader: {ackLeaderName}
+                            Group: {myGroup.name} · Leader:{' '}
+                            <span className="je-snow-name">{ackLeaderName}</span>
                           </p>
                           <p className="mt-0.5 text-[11px] text-text-umber">
                             {isLeader
                               ? 'As group leader, click "Yes, I have submitted" once your group finishes.'
-                              : `Pending leader acknowledgement — only ${ackLeaderName} can acknowledge for ${myGroup.name}.`}
+                              : (
+                                <>
+                                  Pending leader acknowledgement — only{' '}
+                                  <span className="je-snow-name font-medium">
+                                    {ackLeaderName}
+                                  </span>{' '}
+                                  can acknowledge for {myGroup.name}.
+                                </>
+                              )}
                           </p>
                         </div>
                       ) : (
@@ -726,7 +753,11 @@ export function StudentCourseAssignmentsPage() {
                       aria-hidden="true"
                     />
                     <span>
-                      Acknowledged by {dAckLeader} on{' '}
+                      Acknowledged by{' '}
+                      <span className="je-snow-name font-semibold">
+                        {dAckLeader}
+                      </span>{' '}
+                      on{' '}
                       <strong className="font-tabular font-semibold">
                         {formatTimestamp(dGroupSub.submittedAt)}
                       </strong>
@@ -762,6 +793,7 @@ export function StudentCourseAssignmentsPage() {
                       label={link.label}
                       url={link.url}
                       isDemoPlaceholder={link.isDemoPlaceholder}
+                      placeholderProvider={link.placeholderProvider}
                     />
                   ))}
 

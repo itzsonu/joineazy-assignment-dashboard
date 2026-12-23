@@ -314,7 +314,7 @@ export function SubmissionFlowModal({
             <div className="flex items-center justify-between gap-3">
               <span className="text-text-ash">Student</span>
               <span className="font-medium text-text-ink">
-                {student?.name}{' '}
+                <span className="je-snow-name">{student?.name}</span>{' '}
                 <span className="je-code text-[11px] text-text-ash">
                   ({student?.id})
                 </span>

@@ -94,7 +94,7 @@ export function StudentOverviewPage() {
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="je-heading-editorial text-3xl leading-tight sm:text-[32px]">
-            Welcome back, {firstName}.
+            Welcome back, <span className="je-snow-name">{firstName}</span>.
           </h1>
           <p className="mt-1 text-sm text-text-umber">
             {currentUser?.subtitle} · {nextDeadlineLabel}
@@ -383,7 +383,9 @@ export function StudentOverviewPage() {
                               {assignment.title}
                             </h3>
                             <p className="mt-0.5 text-xs text-text-umber">
-                              {assignment.instructorName}
+                              <span className="je-snow-name">
+                                {assignment.instructorName}
+                              </span>
                             </p>
                           </div>
 

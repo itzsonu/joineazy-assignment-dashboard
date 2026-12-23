@@ -16,7 +16,7 @@ import {
 } from '@/components/admin'
 import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
 import { formatDueDate } from '@/utils/assignmentUtils'
-import { SORT_OPTIONS, getAdminMonitoringRoute } from '@/utils/constants'
+import { ASSIGNMENT_TARGETS, SORT_OPTIONS, getAdminMonitoringRoute } from '@/utils/constants'
 
 export function AdminAssignmentsPage() {
   const { currentUser } = useAuth()
@@ -52,7 +52,7 @@ export function AdminAssignmentsPage() {
   const visibleAssignments = useMemo(() => {
     const normalized = query.trim().toLowerCase()
     const filtered = adminAssignments.filter((item) => {
-      const isAllCohort = item.assignedCount === students.length
+      const isAllCohort = item.assignmentTarget === ASSIGNMENT_TARGETS.ALL
       if (cohortFilter === 'AllStudents' && !isAllCohort) return false
       if (cohortFilter === 'Selected' && isAllCohort) return false
       if (!normalized) return true
@@ -72,7 +72,7 @@ export function AdminAssignmentsPage() {
       }
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
     })
-  }, [adminAssignments, students.length, query, cohortFilter, sortBy])
+  }, [adminAssignments, query, cohortFilter, sortBy])
 
   function handleSave(payload) {
     if (drawerState.mode === 'edit' && drawerState.assignment) {
@@ -99,9 +99,14 @@ export function AdminAssignmentsPage() {
       payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
     })
     if (result.ok) {
+      const count = result.assignment.assignedStudentIds.length
+      const audience =
+        result.assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+          ? `all ${count} students`
+          : `${count} selected ${count === 1 ? 'student' : 'students'}`
       showToast({
         variant: 'success',
-        message: `Published ${result.assignment.courseCode} to ${result.assignment.assignedStudentIds.length} students`,
+        message: `Published ${result.assignment.courseCode} to ${audience}`,
       })
     }
     return result
@@ -141,7 +146,10 @@ export function AdminAssignmentsPage() {
           <p className="mt-1 text-sm text-text-umber">
             {adminAssignments.length}{' '}
             {adminAssignments.length === 1 ? 'assignment' : 'assignments'} created
-            by {currentUser?.name}
+            by{' '}
+            <span className="je-snow-name font-medium text-text-ink">
+              {currentUser?.name}
+            </span>
           </p>
         </div>
 
@@ -279,7 +287,8 @@ export function AdminAssignmentsPage() {
                   </thead>
                   <tbody className="divide-y divide-border-sand">
                     {visibleAssignments.map((assignment) => {
-                      const isAllCohort = assignment.assignedCount === students.length
+                      const isAllCohort =
+                        assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
                       return (
                         <tr
                           key={assignment.id}
@@ -396,7 +405,8 @@ export function AdminAssignmentsPage() {
               {/* Mobile Stacked Cards (≤767px) */}
               <div className="space-y-3 md:hidden">
                 {visibleAssignments.map((assignment) => {
-                  const isAllCohort = assignment.assignedCount === students.length
+                  const isAllCohort =
+                    assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
                   return (
                     <div key={assignment.id} className="je-card space-y-3 p-4">
                       <div className="flex items-start justify-between gap-2">

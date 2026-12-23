@@ -37,32 +37,40 @@ export function DriveLinkPill({ count, assignment = null, className = '' }) {
  * - Genuine HTTPS Google Drive/Docs links render as safe external anchors.
  * - Demo placeholders or missing/invalid URLs render an honest non-clickable state.
  */
-export function DriveLinkCard({ label, url, isDemoPlaceholder = false }) {
+export function DriveLinkCard({
+  label,
+  url,
+  isDemoPlaceholder = false,
+  placeholderProvider = null,
+}) {
   const provider = isDemoPlaceholder ? null : getResourceProvider(url)
   const hasValidLink = provider !== null
-  const isOneDrive = provider === 'onedrive'
+  const isOneDrive = provider === 'onedrive' || placeholderProvider === 'onedrive'
   const Icon = isOneDrive ? OneDriveIcon : GoogleDriveIcon
   const providerLabel = isOneDrive ? 'OneDrive' : 'Google Drive'
 
   if (!hasValidLink) {
+    const isPendingOneDrive = placeholderProvider === 'onedrive'
     return (
       <div
         role="note"
-        aria-label={`${label} — demo placeholder, no external link available`}
+        aria-label={`${label} — ${isPendingOneDrive ? 'pending manual OneDrive link' : 'demo placeholder, no external link available'}`}
         className="flex items-center gap-3 rounded-[10px] border border-dashed border-border-sand bg-canvas-ivory px-3.5 py-3"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-border-sand bg-surface-white opacity-75">
-          <GoogleDriveIcon className="h-5 w-5" />
+          <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <p className="truncate text-sm font-medium text-text-umber">{label}</p>
             <span className="shrink-0 rounded-full border border-status-neutral-border bg-status-neutral-bg px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-status-neutral-text uppercase">
-              Demo
+              {isPendingOneDrive ? 'Pending' : 'Demo'}
             </span>
           </div>
           <p className="text-[11px] text-text-ash">
-            Demo placeholder · No Drive file linked
+            {isPendingOneDrive
+              ? 'Pending manual OneDrive link · Not yet attached'
+              : 'Demo placeholder · No Drive file linked'}
           </p>
         </div>
         <Link2Off

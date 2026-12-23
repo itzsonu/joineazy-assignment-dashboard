@@ -75,6 +75,13 @@
   --spacing-topbar: 64px;
   --spacing-sidebar: 220px;
   --spacing-sidebar-rail: 64px;
+
+  /* Localised Winter Snow Tokens (Light Mode — crisp glacial flecks on ivory/white) */
+  --je-snow-flake-a: rgba(124, 174, 210, 0.72);
+  --je-snow-flake-b: rgba(176, 218, 246, 0.88);
+  --je-snow-flake-c: rgba(255, 255, 255, 0.96);
+  --je-snow-sparkle: rgba(118, 176, 220, 0.42);
+  --je-snow-glint: rgba(190, 226, 250, 0.65);
 }
 
 /*
@@ -132,6 +139,13 @@
     0 4px 16px -4px rgb(0 0 0 / 0.35);
   --shadow-drawer: -12px 0 40px -8px rgb(0 0 0 / 0.55);
   --shadow-toast: 0 12px 32px -8px rgb(0 0 0 / 0.5);
+
+  /* Localised Winter Snow Tokens (Dark Mode — luminous soft white & ice-blue) */
+  --je-snow-flake-a: rgba(255, 255, 255, 0.9);
+  --je-snow-flake-b: rgba(198, 228, 252, 0.82);
+  --je-snow-flake-c: rgba(226, 242, 255, 0.72);
+  --je-snow-sparkle: rgba(212, 238, 255, 0.38);
+  --je-snow-glint: rgba(255, 255, 255, 0.55);
 }
 
 @layer base {
@@ -257,6 +271,47 @@
   }
 }
 
+/* Seamless GPU-composited localised winter snow & subtle glint */
+@keyframes je-snow-fall-slow {
+  0% {
+    transform: translate3d(-2px, -48px, 0);
+  }
+  50% {
+    transform: translate3d(2px, -24px, 0);
+  }
+  100% {
+    transform: translate3d(-2px, 0px, 0);
+  }
+}
+
+@keyframes je-snow-fall-drift {
+  0% {
+    transform: translate3d(2px, -36px, 0);
+  }
+  50% {
+    transform: translate3d(-2.5px, -18px, 0);
+  }
+  100% {
+    transform: translate3d(2px, 0px, 0);
+  }
+}
+
+@keyframes je-snow-sparkle {
+  0%,
+  70%,
+  100% {
+    text-shadow: none;
+  }
+  82% {
+    text-shadow:
+      0 0 6px var(--je-snow-sparkle),
+      0 0 1px var(--je-snow-glint);
+  }
+  90% {
+    text-shadow: 0 0 3px var(--je-snow-sparkle);
+  }
+}
+
 /* Reusable semantic layout helpers aligned with v2.0 flat-first philosophy */
 @layer components {
   .je-card {
@@ -328,6 +383,121 @@
       animation: je-drawer-in 210ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
   }
+
+  /* Localised dark-surface override (e.g., always-dark Archival Spruce sidebar) */
+  .je-snow-on-dark {
+    --je-snow-flake-a: rgba(255, 255, 255, 0.92);
+    --je-snow-flake-b: rgba(198, 228, 252, 0.84);
+    --je-snow-flake-c: rgba(226, 242, 255, 0.72);
+    --je-snow-sparkle: rgba(212, 238, 255, 0.4);
+    --je-snow-glint: rgba(255, 255, 255, 0.58);
+  }
+
+  /*
+   * Localised snow particles strictly confined to Joineazy Logo & Name elements.
+   * Uses CSS pseudo-elements only: zero extra DOM nodes, zero layout shift,
+   * pointer-events disabled so clicks and text selection remain unaffected.
+   */
+  .je-snow-logo,
+  .je-snow-name {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .je-snow-logo {
+    padding: 3px 6px;
+    margin: -3px -6px;
+    border-radius: 10px;
+  }
+
+  .je-snow-name {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: bottom;
+    padding: 1px 4px;
+    margin: -1px -4px;
+    border-radius: 4px;
+    animation: je-snow-sparkle 7.5s ease-in-out infinite;
+  }
+
+  .je-snow-logo::before,
+  .je-snow-logo::after,
+  .je-snow-name::before,
+  .je-snow-name::after {
+    content: "";
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    top: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+    background-repeat: repeat;
+    will-change: transform;
+  }
+
+  /* Primary slow soft snow layer */
+  .je-snow-logo::before {
+    height: calc(100% + 48px);
+    background-image:
+      radial-gradient(circle 1.35px at 8px 10px, var(--je-snow-flake-a) 0 92%, transparent 100%),
+      radial-gradient(circle 1px at 26px 26px, var(--je-snow-flake-b) 0 92%, transparent 100%),
+      radial-gradient(circle 1.15px at 42px 8px, var(--je-snow-flake-c) 0 92%, transparent 100%),
+      radial-gradient(circle 0.9px at 19px 40px, var(--je-snow-flake-b) 0 92%, transparent 100%);
+    background-size: 48px 48px;
+    animation: je-snow-fall-slow 6.8s linear infinite;
+    opacity: 0.92;
+  }
+
+  /* Secondary lighter drifting ice flecks */
+  .je-snow-logo::after {
+    height: calc(100% + 36px);
+    background-image:
+      radial-gradient(circle 0.95px at 14px 16px, var(--je-snow-flake-b) 0 90%, transparent 100%),
+      radial-gradient(circle 1.1px at 31px 5px, var(--je-snow-flake-a) 0 90%, transparent 100%),
+      radial-gradient(circle 0.85px at 3px 31px, var(--je-snow-flake-c) 0 90%, transparent 100%);
+    background-size: 36px 36px;
+    animation: je-snow-fall-drift 4.9s linear infinite;
+    opacity: 0.78;
+  }
+
+  /* Delicate, ultra-fine particles strictly confined to student/professor names */
+  .je-snow-name::before {
+    height: calc(100% + 48px);
+    background-image:
+      radial-gradient(circle 1px at 7px 11px, var(--je-snow-flake-a) 0 90%, transparent 100%),
+      radial-gradient(circle 0.85px at 23px 27px, var(--je-snow-flake-b) 0 90%, transparent 100%),
+      radial-gradient(circle 0.95px at 39px 15px, var(--je-snow-flake-b) 0 90%, transparent 100%);
+    background-size: 44px 48px;
+    animation: je-snow-fall-slow 7.4s linear infinite;
+    opacity: 0.78;
+  }
+
+  .je-snow-name::after {
+    height: calc(100% + 36px);
+    background-image:
+      radial-gradient(circle 0.75px at 16px 8px, var(--je-snow-flake-c) 0 90%, transparent 100%),
+      radial-gradient(circle 0.8px at 32px 24px, var(--je-snow-flake-a) 0 90%, transparent 100%);
+    background-size: 38px 36px;
+    animation: je-snow-fall-drift 5.6s linear infinite;
+    opacity: 0.65;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .je-snow-logo::before,
+    .je-snow-logo::after,
+    .je-snow-name::before,
+    .je-snow-name::after {
+      display: none !important;
+      animation: none !important;
+    }
+
+    .je-snow-name {
+      animation: none !important;
+      text-shadow: none !important;
+    }
+  }
 }
 
 /* Receipt print isolation — always prints crisp light receipt even in dark mode */
@@ -387,5 +557,18 @@
   .je-no-print {
     display: none !important;
     visibility: hidden !important;
+  }
+
+  .je-snow-logo::before,
+  .je-snow-logo::after,
+  .je-snow-name::before,
+  .je-snow-name::after {
+    display: none !important;
+    animation: none !important;
+  }
+
+  .je-snow-name {
+    animation: none !important;
+    text-shadow: none !important;
   }
 }

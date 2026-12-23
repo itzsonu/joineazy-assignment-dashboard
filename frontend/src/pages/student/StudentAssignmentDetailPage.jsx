@@ -124,6 +124,7 @@ export function StudentAssignmentDetailPage() {
       assignmentId: assignment.id,
       group: myGroup,
       studentId: currentUser.id,
+      courses,
     })
     setIsGroupSubmitting(false)
     if (!result.ok) {
@@ -183,7 +184,7 @@ export function StudentAssignmentDetailPage() {
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-umber">
               <span className="inline-flex items-center gap-1.5">
                 <UserRound className="h-3.5 w-3.5 text-text-ash" aria-hidden="true" />
-                {assignment.instructorName}
+                <span className="je-snow-name">{assignment.instructorName}</span>
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 ${
@@ -277,6 +278,7 @@ export function StudentAssignmentDetailPage() {
                     label={link.label}
                     url={link.url}
                     isDemoPlaceholder={link.isDemoPlaceholder}
+                    placeholderProvider={link.placeholderProvider}
                   />
                 ))}
               </div>
@@ -338,7 +340,11 @@ export function StudentAssignmentDetailPage() {
                     Submitted
                   </p>
                   <p className="leading-relaxed">
-                    Acknowledged by {groupLeaderName} on{' '}
+                    Acknowledged by{' '}
+                    <span className="je-snow-name font-semibold">
+                      {groupLeaderName}
+                    </span>{' '}
+                    on{' '}
                     <span className="font-tabular font-semibold">
                       {formatTimestamp(groupSubmission.submittedAt)}
                     </span>
@@ -386,8 +392,11 @@ export function StudentAssignmentDetailPage() {
                     Group: {myGroup.name}
                   </p>
                   <p className="leading-relaxed">
-                    Pending leader acknowledgement — only {groupLeaderName} can
-                    acknowledge for your group.
+                    Pending leader acknowledgement — only{' '}
+                    <span className="je-snow-name font-semibold">
+                      {groupLeaderName}
+                    </span>{' '}
+                    can acknowledge for your group.
                   </p>
                 </div>
               )

@@ -15,15 +15,22 @@ export function GroupProvider({ children }) {
   const { getCourseById } = useCourses()
   const [groups, setGroups] = useState(() => loadGroupsList())
 
-  // Keep groups synchronized across open browser tabs.
+  // Keep groups synchronized across open browser tabs and same-tab course removals.
   useEffect(() => {
     function handleStorage(event) {
       if (event.key === STORAGE_KEYS.GROUPS) {
         setGroups(loadGroupsList())
       }
     }
+    function handleGroupsUpdated() {
+      setGroups(loadGroupsList())
+    }
     window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
+    window.addEventListener('joineazy:groups-updated', handleGroupsUpdated)
+    return () => {
+      window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('joineazy:groups-updated', handleGroupsUpdated)
+    }
   }, [])
 
   const getGroupsByCourse = useCallback(

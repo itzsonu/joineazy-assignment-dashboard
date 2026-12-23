@@ -196,15 +196,26 @@ export function SubmissionMonitoringModal({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 flex-1 break-words">
-                            <p className="font-semibold break-words text-text-ink">{entry.name}</p>
+                            <p className="font-semibold break-words text-text-ink">
+                              {isGroup ? entry.name : <span className="je-snow-name">{entry.name}</span>}
+                            </p>
                             {isGroup && (
                               <>
                                 <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
                                   <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  Leader: {entry.leaderName}
+                                  Leader:{' '}
+                                  <span className="je-snow-name font-medium">
+                                    {entry.leaderName}
+                                  </span>
                                 </p>
                                 <p className="mt-0.5 break-words text-[11px] text-text-ash">
-                                  Members: {entry.memberNames.join(', ')}
+                                  Members:{' '}
+                                  {entry.memberNames.map((memberName, idx) => (
+                                    <span key={`${entry.id}-${memberName}-${idx}`}>
+                                      {idx > 0 ? ', ' : ''}
+                                      <span className="je-snow-name">{memberName}</span>
+                                    </span>
+                                  ))}
                                 </p>
                               </>
                             )}
@@ -265,7 +276,11 @@ export function SubmissionMonitoringModal({
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0 flex-1 break-words">
                               <p className="font-semibold break-words text-text-ink">
-                                {entry.name}
+                                {!isGroup || isUngrouped ? (
+                                  <span className="je-snow-name">{entry.name}</span>
+                                ) : (
+                                  entry.name
+                                )}
                                 {isUngrouped && entry.studentId && (
                                   <span className="je-code ml-2 rounded-[4px] border border-border-sand bg-surface-white px-1.5 py-0.5 text-[10px] font-medium text-text-umber">
                                     {entry.studentId}
@@ -280,10 +295,19 @@ export function SubmissionMonitoringModal({
                                 <>
                                   <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
                                     <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                    Leader: {entry.leaderName}
+                                    Leader:{' '}
+                                    <span className="je-snow-name font-medium">
+                                      {entry.leaderName}
+                                    </span>
                                   </p>
                                   <p className="mt-0.5 break-words text-[11px] text-text-ash">
-                                    Members: {entry.memberNames.join(', ')}
+                                    Members:{' '}
+                                    {entry.memberNames.map((memberName, idx) => (
+                                      <span key={`${entry.id}-${memberName}-${idx}`}>
+                                        {idx > 0 ? ', ' : ''}
+                                        <span className="je-snow-name">{memberName}</span>
+                                      </span>
+                                    ))}
                                   </p>
                                   <p className="mt-1 text-[11px] text-text-umber">
                                     Pending acknowledgement

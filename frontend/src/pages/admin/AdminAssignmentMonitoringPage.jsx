@@ -26,7 +26,7 @@ import {
   exportTrackingCsv,
 } from '@/utils/adminUtils'
 import { formatDueDate, formatTimestamp } from '@/utils/assignmentUtils'
-import { ASSIGNMENT_STATUS, ROUTES } from '@/utils/constants'
+import { ASSIGNMENT_STATUS, ASSIGNMENT_TARGETS, ROUTES } from '@/utils/constants'
 
 export function AdminAssignmentMonitoringPage() {
   const { assignmentId } = useParams()
@@ -211,9 +211,11 @@ export function AdminAssignmentMonitoringPage() {
             </h1>
             <p className="mt-1 text-sm text-text-umber">
               Due {formatDueDate(assignment.dueDate)} · Assigned to{' '}
-              {assignment.assignedCount === students.length
+              {assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
                 ? `All ${assignment.assignedCount} Students`
-                : `${assignment.assignedCount} Selected Students`}
+                : `${assignment.assignedCount} Selected ${
+                    assignment.assignedCount === 1 ? 'Student' : 'Students'
+                  }`}
             </p>
           </div>
 
@@ -445,7 +447,7 @@ export function AdminAssignmentMonitoringPage() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <Avatar user={row.student} size="sm" />
-                          <span className="font-semibold text-text-ink">
+                          <span className="je-snow-name font-semibold text-text-ink">
                             {row.studentName}
                           </span>
                           <span className="je-code rounded-[5px] border border-border-sand bg-canvas-ivory px-1.5 py-0.5 text-[10px] text-text-umber">
@@ -499,7 +501,9 @@ export function AdminAssignmentMonitoringPage() {
                       <Avatar user={row.student} size="sm" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-text-ink">
-                          {row.studentName}
+                          <span className="je-snow-name truncate">
+                            {row.studentName}
+                          </span>
                         </p>
                         <p className="je-code text-[10px] text-text-ash">
                           {row.studentId}

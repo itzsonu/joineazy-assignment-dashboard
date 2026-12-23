@@ -42,7 +42,7 @@ export function CourseCard({ course, variant = 'student', to = null }) {
               className="h-3.5 w-3.5 shrink-0 text-text-ash"
               aria-hidden="true"
             />
-            <span className="truncate">{course.instructorName}</span>
+            <span className="je-snow-name truncate">{course.instructorName}</span>
           </span>
         )}
 

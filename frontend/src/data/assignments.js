@@ -31,6 +31,7 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-02',
     dueDate: '2026-12-12T23:59:00+05:30',
+    assignmentTarget: 'all',
     assignedStudentIds: ALL_FIVE_STUDENT_IDS,
     driveLinks: [
       {
@@ -53,6 +54,7 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-01',
     dueDate: '2026-12-18T23:59:00+05:30',
+    assignmentTarget: 'all',
     assignedStudentIds: ALL_FIVE_STUDENT_IDS,
     driveLinks: [
       {
@@ -80,6 +82,7 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-01',
     dueDate: '2026-12-24T23:59:00+05:30',
+    assignmentTarget: 'all',
     assignedStudentIds: ALL_FIVE_STUDENT_IDS,
     driveLinks: [
       {
@@ -107,6 +110,7 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-02',
     dueDate: '2026-12-28T23:59:00+05:30',
+    assignmentTarget: 'all',
     assignedStudentIds: ALL_FIVE_STUDENT_IDS,
     driveLinks: [
       {
@@ -129,6 +133,7 @@ export const SEEDED_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-01',
     dueDate: '2027-01-05T23:59:00+05:30',
+    assignmentTarget: 'selected',
     assignedStudentIds: Object.freeze([
       'ST-2026-01',
       'ST-2026-02',

@@ -81,7 +81,7 @@ export function StudentLayout() {
               aria-label="Open account details"
             >
               <Avatar user={currentUser} size="sm" />
-              <span className="hidden text-xs font-semibold text-text-ink sm:inline">
+              <span className="je-snow-name hidden text-xs font-semibold text-text-ink sm:inline">
                 {currentUser?.name}
               </span>
             </button>
@@ -165,7 +165,7 @@ export function StudentLayout() {
             <Avatar user={currentUser} size="lg" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-text-ink">
-                {currentUser?.name}
+                <span className="je-snow-name truncate">{currentUser?.name}</span>
               </p>
               <p className="je-code truncate text-xs text-text-ash">
                 {currentUser?.email}

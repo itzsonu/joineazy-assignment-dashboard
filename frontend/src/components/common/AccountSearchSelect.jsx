@@ -211,7 +211,7 @@ export function AccountSearchSelect({
           }`}
         >
           <Avatar user={selectedAccount} size="sm" />
-          <span className="truncate font-semibold text-text-ink">
+          <span className="je-snow-name truncate font-semibold text-text-ink">
             {selectedAccount.name}
           </span>
           <span className="je-code ml-auto shrink-0 text-[10px] font-medium whitespace-nowrap text-text-umber">
@@ -276,7 +276,7 @@ export function AccountSearchSelect({
                   <Avatar user={account} size="sm" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
                     <p className="truncate text-xs leading-snug font-semibold text-text-ink">
-                      {account.name}
+                      <span className="je-snow-name truncate">{account.name}</span>
                     </p>
                     <p
                       title={account.email}

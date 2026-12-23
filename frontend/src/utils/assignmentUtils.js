@@ -1,4 +1,4 @@
-import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
+import { ASSIGNMENT_STATUS, ASSIGNMENT_TARGETS, SORT_OPTIONS } from '@/utils/constants'
 
 function parseLocalCalendarDate(value) {
   if (!value) return null
@@ -93,9 +93,12 @@ export function findStudentEffectiveSubmission(
 
 /**
  * Returns the effective student list for an assignment.
- * When `courses` contains a matching courseId, course enrolment is authoritative
- * so newly enrolled students immediately see existing course assignments and
- * unenrolled students never see assignments from courses they are not enrolled in.
+ * - `assignmentTarget === 'all'`: resolves dynamically from the matching course's
+ *   current `enrolledStudentIds` so newly enrolled students automatically receive
+ *   the assignment and removed students are excluded.
+ * - `assignmentTarget === 'selected'` (and safe legacy fallback without an explicit
+ *   target): keeps ONLY explicitly selected student IDs who remain enrolled in the
+ *   course. Newly enrolled students are NEVER added and removed students are excluded.
  */
 export function getEffectiveAssignedStudentIds(assignment, courses = []) {
   if (!assignment) return []
@@ -109,7 +112,11 @@ export function getEffectiveAssignedStudentIds(assignment, courses = []) {
   if (!matchedCourse || !Array.isArray(matchedCourse.enrolledStudentIds)) {
     return baseIds
   }
-  return [...new Set(matchedCourse.enrolledStudentIds)]
+  if (assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL) {
+    return [...new Set(matchedCourse.enrolledStudentIds)]
+  }
+  const enrolledSet = new Set(matchedCourse.enrolledStudentIds)
+  return baseIds.filter((id) => enrolledSet.has(id))
 }
 
 export function resolveStudentAssignments(
@@ -261,7 +268,11 @@ export function getAssignmentResourceLinks(assignment) {
     list.push({
       ...link,
       id: link.id ?? `link-${assignment?.id ?? 'asgn'}-${i}`,
-      provider: link.isDemoPlaceholder ? null : getResourceProvider(link.url),
+      provider: link.isDemoPlaceholder
+        ? link.placeholderProvider === 'onedrive'
+          ? 'onedrive'
+          : null
+        : getResourceProvider(link.url),
     })
   }
   return list
@@ -305,12 +316,17 @@ export function isValidOneDriveUrl(url) {
     const parsed = new URL(url.trim())
     if (parsed.protocol !== 'https:') return false
     const host = parsed.hostname.toLowerCase()
-    return (
+    const isOneDriveHost =
       host === 'onedrive.live.com' ||
       host === '1drv.ms' ||
       host === 'sharepoint.com' ||
       host.endsWith('.sharepoint.com')
-    )
+    if (!isOneDriveHost) return false
+    // Reject bare provider homepages (e.g., https://onedrive.live.com/) that do not reference a resource.
+    if (host === 'onedrive.live.com' && (parsed.pathname === '/' || !parsed.pathname) && !parsed.search) {
+      return false
+    }
+    return true
   } catch {
     return false
   }

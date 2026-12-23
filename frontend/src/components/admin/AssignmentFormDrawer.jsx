@@ -10,7 +10,7 @@ import {
   validateAssignmentForm,
 } from '@/utils/adminUtils'
 import { makeSubmissionKey } from '@/utils/assignmentUtils'
-import { SUBMISSION_TYPES } from '@/utils/constants'
+import { ASSIGNMENT_TARGETS, SUBMISSION_TYPES } from '@/utils/constants'
 
 let driveRowCounter = 0
 
@@ -22,6 +22,10 @@ function makeDriveRowId() {
 function buildInitialForm(mode, assignment, students) {
   if (mode === 'edit' && assignment) {
     const { date, time } = splitIsoToDateAndTime(assignment.dueDate)
+    const initialTarget =
+      assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+        ? ASSIGNMENT_TARGETS.ALL
+        : ASSIGNMENT_TARGETS.SELECTED
     return {
       courseCode: assignment.courseCode ?? '',
       title: assignment.title ?? '',
@@ -42,9 +46,13 @@ function buildInitialForm(mode, assignment, students) {
               label: link.label ?? '',
               url: link.url ?? '',
               isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
+              ...(link.placeholderProvider === 'onedrive'
+                ? { placeholderProvider: 'onedrive' }
+                : {}),
             }))
           : [],
       rubricText: (assignment.rubric ?? []).join('\n'),
+      assignmentTarget: initialTarget,
       assignedStudentIds: [...(assignment.assignedStudentIds ?? [])],
     }
   }
@@ -60,6 +68,7 @@ function buildInitialForm(mode, assignment, students) {
     submissionType: SUBMISSION_TYPES.INDIVIDUAL,
     driveLinks: [],
     rubricText: '',
+    assignmentTarget: ASSIGNMENT_TARGETS.ALL,
     assignedStudentIds: students.map((student) => student.id),
   }
 }
@@ -104,8 +113,7 @@ export function AssignmentFormDrawer({
   if (!isOpen || typeof document === 'undefined') return null
 
   const isEdit = mode === 'edit'
-  const allSelected =
-    students.length > 0 && form.assignedStudentIds.length === students.length
+  const isAllMode = form.assignmentTarget === ASSIGNMENT_TARGETS.ALL
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -119,22 +127,46 @@ export function AssignmentFormDrawer({
   }
 
   function handleToggleAllMode(selectAll) {
-    if (selectAll) {
-      updateField(
-        'assignedStudentIds',
-        students.map((student) => student.id),
-      )
-    } else {
-      updateField('assignedStudentIds', [])
+    setForm((prev) => ({
+      ...prev,
+      assignmentTarget: selectAll
+        ? ASSIGNMENT_TARGETS.ALL
+        : ASSIGNMENT_TARGETS.SELECTED,
+      assignedStudentIds: selectAll
+        ? students.map((student) => student.id)
+        : prev.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+          ? []
+          : prev.assignedStudentIds,
+    }))
+    if (errors.assignedStudentIds) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next.assignedStudentIds
+        return next
+      })
     }
   }
 
   function handleToggleStudent(studentId) {
-    const exists = form.assignedStudentIds.includes(studentId)
-    const nextIds = exists
-      ? form.assignedStudentIds.filter((id) => id !== studentId)
-      : [...form.assignedStudentIds, studentId]
-    updateField('assignedStudentIds', nextIds)
+    setForm((prev) => {
+      const exists = prev.assignedStudentIds.includes(studentId)
+      const nextIds = exists
+        ? prev.assignedStudentIds.filter((id) => id !== studentId)
+        : [...prev.assignedStudentIds, studentId]
+      return {
+        ...prev,
+        // Changing individual checkboxes always puts the assignment in explicit Selected mode.
+        assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+        assignedStudentIds: nextIds,
+      }
+    })
+    if (errors.assignedStudentIds) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next.assignedStudentIds
+        return next
+      })
+    }
   }
 
   function handleAddDriveLink() {
@@ -209,6 +241,7 @@ export function AssignmentFormDrawer({
       submissionType: form.submissionType,
       driveLinks: form.driveLinks,
       rubric: form.rubricText.split('\n').filter((line) => line.trim()),
+      assignmentTarget: form.assignmentTarget,
       assignedStudentIds: form.assignedStudentIds,
     }
 
@@ -611,15 +644,19 @@ export function AssignmentFormDrawer({
           {/* Student Allocation Toggle & Checklist */}
           <div className="space-y-2.5 border-t border-border-sand pt-4">
             <span className="block text-xs font-medium text-text-ink">
-              Assign To * ({form.assignedStudentIds.length} of {students.length} selected)
+              Assign To *{' '}
+              {isAllMode
+                ? `(All enrolled students · dynamically synced)`
+                : `(${form.assignedStudentIds.length} of ${students.length} selected)`}
             </span>
 
             <div className="grid grid-cols-2 rounded-full bg-surface-linen p-1">
               <button
                 type="button"
+                aria-pressed={isAllMode}
                 onClick={() => handleToggleAllMode(true)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  allSelected
+                  isAllMode
                     ? 'bg-brand-spruce text-white'
                     : 'text-text-umber hover:text-text-ink'
                 }`}
@@ -628,11 +665,10 @@ export function AssignmentFormDrawer({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (allSelected) handleToggleAllMode(false)
-                }}
+                aria-pressed={!isAllMode}
+                onClick={() => handleToggleAllMode(false)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  !allSelected
+                  !isAllMode
                     ? 'bg-brand-spruce text-white'
                     : 'text-text-umber hover:text-text-ink'
                 }`}
@@ -665,7 +701,7 @@ export function AssignmentFormDrawer({
                     <Avatar user={student} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-semibold text-text-ink">
-                        {student.name}
+                        <span className="je-snow-name truncate">{student.name}</span>
                       </p>
                       <p className="je-code text-[10px] text-text-ash">
                         {student.id}

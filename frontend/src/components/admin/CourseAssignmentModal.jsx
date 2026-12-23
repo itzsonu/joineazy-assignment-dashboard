@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, Loader2, Users, UserRound } from 'lucide-react'
-import { ModalShell } from '@/components/common'
+import { Avatar, ModalShell } from '@/components/common'
 import {
   splitIsoToDateAndTime,
   validateCourseAssignmentForm,
 } from '@/utils/adminUtils'
-import { SUBMISSION_TYPES } from '@/utils/constants'
+import { ASSIGNMENT_TARGETS, SUBMISSION_TYPES } from '@/utils/constants'
 
-function buildInitialState(mode, assignment) {
+function buildInitialState(mode, assignment, enrolledStudents = []) {
   if (mode === 'edit' && assignment) {
     const { date, time } = splitIsoToDateAndTime(assignment.dueDate)
     return {
@@ -20,6 +20,11 @@ function buildInitialState(mode, assignment) {
         assignment.submissionType === SUBMISSION_TYPES.GROUP
           ? SUBMISSION_TYPES.GROUP
           : SUBMISSION_TYPES.INDIVIDUAL,
+      assignmentTarget:
+        assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+          ? ASSIGNMENT_TARGETS.ALL
+          : ASSIGNMENT_TARGETS.SELECTED,
+      assignedStudentIds: [...(assignment.assignedStudentIds ?? [])],
     }
   }
 
@@ -30,6 +35,8 @@ function buildInitialState(mode, assignment) {
     deadlineTime: '23:59',
     oneDriveLink: '',
     submissionType: SUBMISSION_TYPES.INDIVIDUAL,
+    assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+    assignedStudentIds: enrolledStudents.map((s) => s.id),
   }
 }
 
@@ -43,20 +50,23 @@ export function CourseAssignmentModal({
   mode = 'create',
   course = null,
   assignment = null,
+  enrolledStudents = [],
   onClose,
   onSave,
 }) {
-  const [form, setForm] = useState(() => buildInitialState(mode, assignment))
+  const [form, setForm] = useState(() =>
+    buildInitialState(mode, assignment, enrolledStudents),
+  )
   const [errors, setErrors] = useState({})
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     if (isOpen) {
-      setForm(buildInitialState(mode, assignment))
+      setForm(buildInitialState(mode, assignment, enrolledStudents))
       setErrors({})
       setIsSaving(false)
     }
-  }, [isOpen, mode, assignment])
+  }, [isOpen, mode, assignment, enrolledStudents])
 
   const isEdit = mode === 'edit'
   const hasExistingDriveLinks = Boolean(
@@ -78,8 +88,15 @@ export function CourseAssignmentModal({
       // Allow keeping existing Google Drive links intact when editing a legacy assignment.
       requireOneDrive: !hasExistingDriveLinks,
     })
-    if (!validation.isValid) {
-      setErrors(validation.errors)
+    const nextErrors = { ...validation.errors }
+    if (
+      form.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED &&
+      form.assignedStudentIds.length === 0
+    ) {
+      nextErrors.assignedStudentIds = 'Select at least one enrolled student.'
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
       return
     }
 
@@ -87,6 +104,14 @@ export function CourseAssignmentModal({
 
     setIsSaving(true)
     await new Promise((resolve) => setTimeout(resolve, 200))
+
+    const enrolledIdSet = new Set(
+      course?.enrolledStudentIds ?? enrolledStudents.map((s) => s.id),
+    )
+    const finalAssignedIds =
+      form.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+        ? course?.enrolledStudentIds ?? []
+        : form.assignedStudentIds.filter((id) => enrolledIdSet.has(id))
 
     const result = onSave({
       courseId: course?.id ?? assignment?.courseId,
@@ -96,10 +121,8 @@ export function CourseAssignmentModal({
       dueDate: combinedIso,
       oneDriveLink: form.oneDriveLink,
       submissionType: form.submissionType,
-      // Preserve enrolled cohort on create; preserve existing roster/links on edit.
-      assignedStudentIds: isEdit
-        ? assignment?.assignedStudentIds
-        : course?.enrolledStudentIds ?? [],
+      assignmentTarget: form.assignmentTarget,
+      assignedStudentIds: finalAssignedIds,
       driveLinks: isEdit ? assignment?.driveLinks : [],
     })
     setIsSaving(false)
@@ -342,6 +365,117 @@ export function CourseAssignmentModal({
           {errors.submissionType && (
             <p role="alert" className="mt-1 text-[11px] text-status-overdue-text">
               {errors.submissionType}
+            </p>
+          )}
+        </div>
+
+        {/* Audience Targeting: All Enrolled vs Selected Students */}
+        <div className="space-y-2 border-t border-border-sand pt-4">
+          <span className="block text-xs font-medium text-text-ink">
+            Assign To *{' '}
+            {form.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+              ? `(All ${enrolledStudents.length} enrolled students)`
+              : `(${form.assignedStudentIds.length} of ${enrolledStudents.length} selected)`}
+          </span>
+          <div className="grid grid-cols-2 rounded-full bg-surface-linen p-1">
+            <button
+              type="button"
+              aria-pressed={form.assignmentTarget === ASSIGNMENT_TARGETS.ALL}
+              onClick={() => {
+                setForm((prev) => ({
+                  ...prev,
+                  assignmentTarget: ASSIGNMENT_TARGETS.ALL,
+                  assignedStudentIds: enrolledStudents.map((s) => s.id),
+                }))
+                if (errors.assignedStudentIds) {
+                  setErrors((prev) => ({ ...prev, assignedStudentIds: undefined }))
+                }
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                form.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+                  ? 'bg-brand-spruce text-white'
+                  : 'text-text-umber hover:text-text-ink'
+              }`}
+            >
+              All Students ({enrolledStudents.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={form.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED}
+              onClick={() => {
+                setForm((prev) => ({
+                  ...prev,
+                  assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+                  assignedStudentIds:
+                    prev.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+                      ? []
+                      : prev.assignedStudentIds,
+                }))
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                form.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED
+                  ? 'bg-brand-spruce text-white'
+                  : 'text-text-umber hover:text-text-ink'
+              }`}
+            >
+              Selected Students
+            </button>
+          </div>
+
+          {form.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED && (
+            <div className="space-y-1.5 rounded-[10px] border border-border-sand bg-canvas-ivory p-2.5">
+              {enrolledStudents.length === 0 ? (
+                <p className="py-2 text-center text-[11px] text-text-ash">
+                  No students enrolled in this course yet.
+                </p>
+              ) : (
+                enrolledStudents.map((student) => {
+                  const checked = form.assignedStudentIds.includes(student.id)
+                  return (
+                    <label
+                      key={student.id}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 hover:bg-surface-white"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setForm((prev) => {
+                            const exists = prev.assignedStudentIds.includes(student.id)
+                            return {
+                              ...prev,
+                              assignmentTarget: ASSIGNMENT_TARGETS.SELECTED,
+                              assignedStudentIds: exists
+                                ? prev.assignedStudentIds.filter((id) => id !== student.id)
+                                : [...prev.assignedStudentIds, student.id],
+                            }
+                          })
+                          if (errors.assignedStudentIds) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              assignedStudentIds: undefined,
+                            }))
+                          }
+                        }}
+                        className="h-4 w-4 shrink-0 rounded accent-brand-pine"
+                      />
+                      <Avatar user={student} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-text-ink">
+                          <span className="je-snow-name truncate">{student.name}</span>
+                        </p>
+                        <p className="je-code text-[10px] text-text-ash">{student.id}</p>
+                      </div>
+                    </label>
+                  )
+                })
+              )}
+            </div>
+          )}
+
+          {errors.assignedStudentIds && (
+            <p role="alert" className="text-[11px] text-status-overdue-text">
+              {errors.assignedStudentIds}
             </p>
           )}
         </div>

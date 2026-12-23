@@ -9,7 +9,7 @@ import {
   loadSubmissionsMap,
   saveSubmissionsMap,
 } from '@/services/submissionService'
-import { ROLES, STORAGE_KEYS } from '@/utils/constants'
+import { ASSIGNMENT_TARGETS, ROLES, STORAGE_KEYS } from '@/utils/constants'
 import {
   generateAssignmentId,
   resolveAdminAssignments,
@@ -70,23 +70,32 @@ export function AssignmentProvider({ children }) {
   }, [])
 
   // Keep existing course assignments synced when a student is enrolled/unenrolled
-  // (never modifies submission records).
+  // (never modifies submission records):
+  // - assignmentTarget === 'all': mirrors full current course enrolment.
+  // - assignmentTarget === 'selected' (or unspecified legacy): intersects with
+  //   enrolment so newly enrolled students are NEVER added, and removed students
+  //   are always excluded.
   const syncCourseEnrollment = useCallback((courseId, enrolledStudentIds) => {
     if (!courseId || !Array.isArray(enrolledStudentIds)) return
     const uniqueEnrolled = [...new Set(enrolledStudentIds)]
+    const enrolledSet = new Set(uniqueEnrolled)
     setAssignments((prev) => {
       let changed = false
       const next = prev.map((assignment) => {
         if (assignment.courseId !== courseId) return assignment
-        const prevIds = assignment.assignedStudentIds ?? []
+        const prevIds = [...new Set(assignment.assignedStudentIds ?? [])]
+        const nextIds =
+          assignment.assignmentTarget === ASSIGNMENT_TARGETS.ALL
+            ? uniqueEnrolled
+            : prevIds.filter((id) => enrolledSet.has(id))
         if (
-          prevIds.length === uniqueEnrolled.length &&
-          prevIds.every((id) => uniqueEnrolled.includes(id))
+          prevIds.length === nextIds.length &&
+          prevIds.every((id) => nextIds.includes(id))
         ) {
           return assignment
         }
         changed = true
-        return { ...assignment, assignedStudentIds: uniqueEnrolled }
+        return { ...assignment, assignedStudentIds: nextIds }
       })
       if (changed) saveAssignmentsList(next)
       return changed ? next : prev
@@ -215,8 +224,26 @@ export function AssignmentProvider({ children }) {
   )
 
   const confirmGroupSubmission = useCallback(
-    ({ assignmentId, group, studentId, note = '' }) => {
+    ({ assignmentId, group, studentId, note = '', courses = [] }) => {
       const assignment = assignments.find((item) => item.id === assignmentId)
+      if (
+        assignment &&
+        assignment.courseId &&
+        Array.isArray(courses) &&
+        courses.length > 0
+      ) {
+        const matchedCourse = courses.find((c) => c?.id === assignment.courseId)
+        if (
+          matchedCourse &&
+          Array.isArray(matchedCourse.enrolledStudentIds) &&
+          !matchedCourse.enrolledStudentIds.includes(studentId)
+        ) {
+          return {
+            ok: false,
+            error: 'You are no longer enrolled in this course.',
+          }
+        }
+      }
       const result = acknowledgeGroupSubmissionRecord({
         assignment,
         group,
@@ -252,6 +279,12 @@ export function AssignmentProvider({ children }) {
         isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
       }))
 
+      const normalizedTarget =
+        payload.assignmentTarget === ASSIGNMENT_TARGETS.ALL ||
+        payload.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED
+          ? payload.assignmentTarget
+          : ASSIGNMENT_TARGETS.SELECTED
+
       const newAssignment = {
         id: generateAssignmentId(payload.courseCode, assignments),
         ...(payload.courseId ? { courseId: payload.courseId } : {}),
@@ -263,6 +296,7 @@ export function AssignmentProvider({ children }) {
           : [],
         instructorId: adminId,
         dueDate: new Date(payload.dueDate).toISOString(),
+        assignmentTarget: normalizedTarget,
         assignedStudentIds: [...new Set(payload.assignedStudentIds ?? [])],
         driveLinks: normalizedLinks,
         oneDriveLink:
@@ -314,6 +348,11 @@ export function AssignmentProvider({ children }) {
           ? payload.rubric.filter((line) => line.trim()).map((line) => line.trim())
           : target.rubric ?? [],
         dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : target.dueDate,
+        assignmentTarget:
+          payload.assignmentTarget === ASSIGNMENT_TARGETS.ALL ||
+          payload.assignmentTarget === ASSIGNMENT_TARGETS.SELECTED
+            ? payload.assignmentTarget
+            : target.assignmentTarget ?? ASSIGNMENT_TARGETS.SELECTED,
         assignedStudentIds: Array.isArray(payload.assignedStudentIds)
           ? [...new Set(payload.assignedStudentIds)]
           : target.assignedStudentIds,

@@ -214,7 +214,9 @@ export function AdminStudentsPage() {
                         <Avatar user={row.student} size="md" />
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-text-ink">
-                            {row.student.name}
+                            <span className="je-snow-name truncate">
+                              {row.student.name}
+                            </span>
                           </p>
                           <p className="je-code text-[11px] text-text-ash">
                             {row.student.id}
@@ -290,7 +292,7 @@ export function AdminStudentsPage() {
                     <Avatar user={row.student} size="md" />
                     <div>
                       <p className="text-sm font-semibold text-text-ink">
-                        {row.student.name}
+                        <span className="je-snow-name">{row.student.name}</span>
                       </p>
                       <p className="je-code text-[10px] text-text-ash">
                         {row.student.id}

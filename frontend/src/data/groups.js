@@ -28,6 +28,7 @@ export const SEEDED_GROUP_ASSIGNMENTS = Object.freeze([
     ],
     instructorId: 'AD-01',
     dueDate: '2026-12-29T23:59:00+05:30',
+    assignmentTarget: 'all',
     assignedStudentIds: Object.freeze([
       'ST-2026-01',
       'ST-2026-02',
@@ -35,8 +36,16 @@ export const SEEDED_GROUP_ASSIGNMENTS = Object.freeze([
       'ST-2026-04',
       'ST-2026-05',
     ]),
-    driveLinks: [],
-    oneDriveLink: 'https://onedrive.live.com/',
+    driveLinks: [
+      {
+        id: 'link-cs-401-grp-onedrive-pending',
+        label: 'Raft_Walkthrough_Guide.pptx',
+        url: null,
+        isDemoPlaceholder: true,
+        placeholderProvider: 'onedrive',
+      },
+    ],
+    oneDriveLink: '',
     submissionType: 'group',
   },
 ])

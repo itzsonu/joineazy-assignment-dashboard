@@ -54,7 +54,7 @@ export function AssignmentRowCard({ assignment }) {
             />
           </div>
           <p className="mt-0.5 text-xs text-text-umber">
-            {assignment.instructorName}
+            <span className="je-snow-name">{assignment.instructorName}</span>
           </p>
           <p className="mt-1.5 line-clamp-1 text-xs text-text-ash">
             {assignment.description}
@@ -63,7 +63,11 @@ export function AssignmentRowCard({ assignment }) {
             assignment.submission &&
             assignment.acknowledgedByName && (
               <p className="mt-1 text-[11px] font-medium text-status-submitted-text">
-                Acknowledged by {assignment.acknowledgedByName} on{' '}
+                Acknowledged by{' '}
+                <span className="je-snow-name font-semibold">
+                  {assignment.acknowledgedByName}
+                </span>{' '}
+                on{' '}
                 <span className="font-tabular">
                   {formatTimestamp(assignment.submission.submittedAt)}
                 </span>
@@ -105,16 +109,23 @@ export function AssignmentRowCard({ assignment }) {
           )}
           {driveLinks.length > 0 ? (
             driveLinks.map((link, index) => {
+              const isPendingOneDrive = link.placeholderProvider === 'onedrive'
               const isDemo =
                 link.isDemoPlaceholder ||
-                !isValidGoogleDriveUrl(link.url)
+                (!isPendingOneDrive && !isValidGoogleDriveUrl(link.url))
               return isDemo ? (
                 <span
                   key={link.id ?? `${link.label}-${link.url ?? 'demo'}-${index}`}
                   className="inline-flex items-center gap-1 rounded-full border border-dashed border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] text-text-ash"
                 >
-                  <GoogleDriveIcon className="h-3 w-3 shrink-0 opacity-75" />
-                  {link.label} · Demo
+                  {isPendingOneDrive ? (
+                    <OneDriveIcon className="h-3 w-3 shrink-0 opacity-75" />
+                  ) : (
+                    <GoogleDriveIcon className="h-3 w-3 shrink-0 opacity-75" />
+                  )}
+                  {isPendingOneDrive
+                    ? `${link.label} · Pending link`
+                    : `${link.label} · Demo`}
                 </span>
               ) : (
                 <a
