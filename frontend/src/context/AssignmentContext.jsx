@@ -69,50 +69,58 @@ export function AssignmentProvider({ children }) {
     setAssignments(migratedAssignments)
   }, [])
 
-  // --- Student selectors (strictly scoped to assigned studentId) ---
+  // --- Student selectors (strictly scoped to assigned studentId; groups optional) ---
   const getAssignmentsForStudent = useCallback(
-    (studentId) =>
+    (studentId, groups = []) =>
       resolveStudentAssignments(
         assignments,
         submissionsByKey,
         studentId,
         usersById,
+        Date.now(),
+        groups,
       ),
     [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForStudent = useCallback(
-    (assignmentId, studentId) => {
+    (assignmentId, studentId, groups = []) => {
       const list = resolveStudentAssignments(
         assignments,
         submissionsByKey,
         studentId,
         usersById,
+        Date.now(),
+        groups,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },
     [assignments, submissionsByKey, usersById],
   )
 
-  // --- Admin selectors (strictly scoped to creator instructorId) ---
+  // --- Admin selectors (strictly scoped to creator instructorId; groups optional) ---
   const getAssignmentsForAdmin = useCallback(
-    (adminId) =>
+    (adminId, groups = []) =>
       resolveAdminAssignments(
         assignments,
         submissionsByKey,
         adminId,
         usersById,
+        Date.now(),
+        groups,
       ),
     [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForAdmin = useCallback(
-    (assignmentId, adminId) => {
+    (assignmentId, adminId, groups = []) => {
       const list = resolveAdminAssignments(
         assignments,
         submissionsByKey,
         adminId,
         usersById,
+        Date.now(),
+        groups,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },

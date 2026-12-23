@@ -5,6 +5,8 @@ import { ROLES } from '@/utils/constants'
  * 2 Admin (Professor) accounts + 5 Student accounts.
  * Avatar colors strictly follow v2.0 §1.2 (initials-only circles, no photos).
  */
+const DEMO_PASSWORD_HASH = 'dj1_6ce64f37'
+
 export const SEEDED_USERS = Object.freeze([
   // Admin (Professor) Users
   {
@@ -16,6 +18,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'Associate Professor, Computer Science',
     avatarBg: '#235346',
     avatarText: '#FAF9F6',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
   {
     id: 'AD-02',
@@ -26,6 +29,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'Senior Lecturer, Software Engineering',
     avatarBg: '#235346',
     avatarText: '#FAF9F6',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
 
   // Student Users
@@ -38,6 +42,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'CS Senior Cohort · Fall 2026',
     avatarBg: '#EDF4F1',
     avatarText: '#1E4D40',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
   {
     id: 'ST-2026-02',
@@ -48,6 +53,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'CS Senior Cohort · Fall 2026',
     avatarBg: '#F5EFE6',
     avatarText: '#7C4A21',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
   {
     id: 'ST-2026-03',
@@ -58,6 +64,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'CS Senior Cohort · Fall 2026',
     avatarBg: '#EEF2F6',
     avatarText: '#334155',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
   {
     id: 'ST-2026-04',
@@ -68,6 +75,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'CS Senior Cohort · Fall 2026',
     avatarBg: '#FBEFE9',
     avatarText: '#9A4223',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
   {
     id: 'ST-2026-05',
@@ -78,6 +86,7 @@ export const SEEDED_USERS = Object.freeze([
     subtitle: 'CS Senior Cohort · Fall 2026',
     avatarBg: '#EEF3EE',
     avatarText: '#2C4F3B',
+    passwordHash: DEMO_PASSWORD_HASH,
   },
 ])
 

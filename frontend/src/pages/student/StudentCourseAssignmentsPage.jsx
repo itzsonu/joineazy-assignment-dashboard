@@ -58,7 +58,7 @@ export function StudentCourseAssignmentsPage() {
     confirmSubmission,
     confirmGroupSubmission,
   } = useAssignments()
-  const { getGroupsByCourse, getMyGroupInCourse, createGroup, joinGroup } =
+  const { groups, getGroupsByCourse, getMyGroupInCourse, createGroup, joinGroup } =
     useGroups()
   const { showToast } = useToast()
 
@@ -88,14 +88,14 @@ export function StudentCourseAssignmentsPage() {
 
   const courseAssignments = useMemo(() => {
     if (!isEnrolled || !course) return []
-    return getAssignmentsForStudent(currentUser?.id)
+    return getAssignmentsForStudent(currentUser?.id, groups)
       .filter(
         (item) =>
           item.courseId === course.id ||
           (!item.courseId && item.courseCode === course.code),
       )
       .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-  }, [isEnrolled, course, getAssignmentsForStudent, currentUser?.id])
+  }, [isEnrolled, course, getAssignmentsForStudent, currentUser?.id, groups])
 
   const detailAssignment = useMemo(
     () =>
@@ -175,14 +175,14 @@ export function StudentCourseAssignmentsPage() {
     const isGroupTarget = confirmTarget.submissionType === SUBMISSION_TYPES.GROUP
     const result = isGroupTarget
       ? confirmGroupSubmission({
-          assignmentId: confirmTarget.id,
-          group: myGroup,
-          studentId: currentUser.id,
-        })
+        assignmentId: confirmTarget.id,
+        group: myGroup,
+        studentId: currentUser.id,
+      })
       : confirmSubmission({
-          assignmentId: confirmTarget.id,
-          studentId: currentUser.id,
-        })
+        assignmentId: confirmTarget.id,
+        studentId: currentUser.id,
+      })
     setIsSubmitting(false)
 
     if (!result.ok) {
@@ -246,9 +246,8 @@ export function StudentCourseAssignmentsPage() {
             <p className="text-xs text-text-ash">
               {myGroup
                 ? 'You belong to a group in this course.'
-                : `${courseGroups.length} ${
-                    courseGroups.length === 1 ? 'group' : 'groups'
-                  } available in ${course.code}`}
+                : `${courseGroups.length} ${courseGroups.length === 1 ? 'group' : 'groups'
+                } available in ${course.code}`}
             </p>
           </div>
 
@@ -422,7 +421,7 @@ export function StudentCourseAssignmentsPage() {
               : assignment.isLateSubmission
             const ackLeaderName = groupSubmission
               ? usersById?.[groupSubmission.submittedBy]?.name ??
-                groupSubmission.submittedBy
+              groupSubmission.submittedBy
               : myGroup
                 ? usersById?.[myGroup.leaderId]?.name ?? myGroup.leaderId
                 : ''
@@ -431,11 +430,10 @@ export function StudentCourseAssignmentsPage() {
             return (
               <article
                 key={assignment.id}
-                className={`je-card flex flex-col gap-4 p-5 transition-colors ${
-                  isOverdue && !isSubmitted
-                    ? 'border-status-overdue-border'
-                    : 'hover:border-brand-pine/45'
-                }`}
+                className={`je-card flex flex-col gap-4 p-5 transition-colors ${isOverdue && !isSubmitted
+                  ? 'border-status-overdue-border'
+                  : 'hover:border-brand-pine/45'
+                  }`}
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   <div className="min-w-0 flex-1 space-y-2">
@@ -463,11 +461,10 @@ export function StudentCourseAssignmentsPage() {
 
                     <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
                       <span
-                        className={`font-tabular inline-flex items-center gap-1.5 ${
-                          isOverdue && !isSubmitted
-                            ? 'font-semibold text-status-overdue-text'
-                            : 'text-text-ash'
-                        }`}
+                        className={`font-tabular inline-flex items-center gap-1.5 ${isOverdue && !isSubmitted
+                          ? 'font-semibold text-status-overdue-text'
+                          : 'text-text-ash'
+                          }`}
                       >
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         Due {formatDueDateTime(assignment.dueDate)}
@@ -578,11 +575,10 @@ export function StudentCourseAssignmentsPage() {
                         <button
                           type="button"
                           onClick={() => setConfirmTarget(assignment)}
-                          className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-semibold text-white transition-colors ${
-                            isOverdue
-                              ? 'bg-accent-terracotta hover:bg-[#b25632]'
-                              : 'bg-brand-pine hover:bg-brand-pine-hover'
-                          }`}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-semibold text-white transition-colors ${isOverdue
+                            ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                            : 'bg-brand-pine hover:bg-brand-pine-hover'
+                            }`}
                         >
                           Yes, I have submitted
                         </button>
@@ -600,11 +596,10 @@ export function StudentCourseAssignmentsPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmTarget(assignment)}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-semibold text-white transition-colors ${
-                          isOverdue
-                            ? 'bg-accent-terracotta hover:bg-[#b25632]'
-                            : 'bg-brand-pine hover:bg-brand-pine-hover'
-                        }`}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-semibold text-white transition-colors ${isOverdue
+                          ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                          : 'bg-brand-pine hover:bg-brand-pine-hover'
+                          }`}
                       >
                         Yes, I have submitted
                       </button>
@@ -651,8 +646,8 @@ export function StudentCourseAssignmentsPage() {
             : ''
         const dCanAck = Boolean(
           detailAssignment &&
-            ((!dIsGroup && detailAssignment.status !== ASSIGNMENT_STATUS.SUBMITTED) ||
-              (dIsGroup && !dGroupSub && dIsLeader)),
+          ((!dIsGroup && detailAssignment.status !== ASSIGNMENT_STATUS.SUBMITTED) ||
+            (dIsGroup && !dGroupSub && dIsLeader)),
         )
 
         return (
@@ -688,11 +683,10 @@ export function StudentCourseAssignmentsPage() {
                         setDetailId(null)
                         setConfirmTarget(target)
                       }}
-                      className={`rounded-[8px] px-4 py-2 text-xs font-semibold text-white ${
-                        dOverdue
-                          ? 'bg-accent-terracotta hover:bg-[#b25632]'
-                          : 'bg-brand-pine hover:bg-brand-pine-hover'
-                      }`}
+                      className={`rounded-[8px] px-4 py-2 text-xs font-semibold text-white ${dOverdue
+                        ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                        : 'bg-brand-pine hover:bg-brand-pine-hover'
+                        }`}
                     >
                       Yes, I have submitted
                     </button>
@@ -823,11 +817,10 @@ export function StudentCourseAssignmentsPage() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleConfirmAcknowledgement}
-                  className={`inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-80 ${
-                    isLateConfirm
-                      ? 'bg-accent-terracotta hover:bg-[#b25632]'
-                      : 'bg-brand-pine hover:bg-brand-pine-hover'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-80 ${isLateConfirm
+                    ? 'bg-accent-terracotta hover:bg-[#b25632]'
+                    : 'bg-brand-pine hover:bg-brand-pine-hover'
+                    }`}
                 >
                   {isSubmitting ? (
                     <>

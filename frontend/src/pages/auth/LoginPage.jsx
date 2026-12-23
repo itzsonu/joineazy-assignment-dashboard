@@ -211,10 +211,10 @@ export function LoginPage() {
 
   async function handleConfirmMockSso() {
     if (!selectedSeededAccount || isLoading) return
-    setPassword('university-sso-mock')
+    setPassword('joineazy-demo')
     const result = await completeLogin({
       email: selectedSeededAccount.email,
-      password: 'university-sso-mock',
+      password: 'joineazy-demo',
       role: selectedRole,
       rememberMe,
     })

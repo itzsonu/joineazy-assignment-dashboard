@@ -11,6 +11,7 @@ import {
   useAssignments,
   useAuth,
   useCourses,
+  useGroups,
   useNotifications,
   useToast,
 } from '@/hooks'
@@ -105,6 +106,7 @@ export function AdminDashboardPage() {
     createAssignment,
   } = useAssignments()
   const { getCoursesForProfessor, createCourse } = useCourses()
+  const { groups } = useGroups()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
@@ -118,13 +120,20 @@ export function AdminDashboardPage() {
 
   // Strictly scoped to the logged-in admin's own created assignments.
   const adminAssignments = useMemo(
-    () => getAssignmentsForAdmin(currentUser?.id),
-    [getAssignmentsForAdmin, currentUser?.id],
+    () => getAssignmentsForAdmin(currentUser?.id, groups),
+    [getAssignmentsForAdmin, currentUser?.id, groups],
   )
 
   const stats = useMemo(
-    () => computeAdminDashboardStats(adminAssignments, submissionsByKey, usersById),
-    [adminAssignments, submissionsByKey, usersById],
+    () =>
+      computeAdminDashboardStats(
+        adminAssignments,
+        submissionsByKey,
+        usersById,
+        Date.now(),
+        groups,
+      ),
+    [adminAssignments, submissionsByKey, usersById, groups],
   )
 
   const sortedForChart = useMemo(
@@ -136,7 +145,12 @@ export function AdminDashboardPage() {
   )
 
   function handleCreate(payload) {
-    const result = createAssignment({ adminId: currentUser.id, payload })
+    const code = String(payload.courseCode ?? '').trim().toUpperCase()
+    const matchedCourse = professorCourses.find((c) => c.code === code)
+    const result = createAssignment({
+      adminId: currentUser.id,
+      payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
+    })
     if (result.ok) {
       showToast({
         variant: 'success',

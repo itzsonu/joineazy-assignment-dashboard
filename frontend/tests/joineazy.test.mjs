@@ -150,11 +150,30 @@ describe('Authentication & Remember Me Persistence', () => {
 
     const wrongPortal = await authSvc.authenticateMockUser({
       email: 'aarav.sharma@joineazy.edu',
-      password: 'pw',
+      password: 'joineazy-demo',
       role: ROLES.ADMIN,
     })
     assert.equal(wrongPortal.ok, false)
     assert.equal(wrongPortal.field, 'form')
+    assert.ok(wrongPortal.error.includes('Student Portal'))
+
+    // Bug 7: seeded demo accounts must reject wrong passwords and accept joineazy-demo.
+    const wrongSeededPw = await authSvc.authenticateMockUser({
+      email: 'aarav.sharma@joineazy.edu',
+      password: 'definitely-wrong-password',
+      role: ROLES.STUDENT,
+    })
+    assert.equal(wrongSeededPw.ok, false)
+    assert.equal(wrongSeededPw.field, 'form')
+
+    const validSeeded = await authSvc.authenticateMockUser({
+      email: 'aarav.sharma@joineazy.edu',
+      password: 'joineazy-demo',
+      role: ROLES.STUDENT,
+    })
+    assert.equal(validSeeded.ok, true)
+    assert.equal(validSeeded.user.id, 'ST-2026-01')
+    assert.equal(validSeeded.user.passwordHash, undefined)
   })
 
   it('persists to localStorage when Remember Me is true and sessionStorage when false', () => {
@@ -1154,7 +1173,7 @@ describe('Professor Submission Monitoring', () => {
     assert.equal(mon.pending[0].studentId, 'ST-2026-03')
   })
 
-  it('computes Group counts excluding unrelated and cross-course groups, and flags Late status', () => {
+  it('computes Group counts excluding unrelated and cross-course groups, includes ungrouped students, and flags Late status', () => {
     const assignment = {
       id: 'MON-GRP',
       courseId: 'course-cs-401',
@@ -1162,15 +1181,12 @@ describe('Professor Submission Monitoring', () => {
       title: 'Group Raft',
       dueDate: '2026-12-23T12:00:00+05:30',
       submissionType: 'group',
-      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04', 'ST-2026-05'],
     }
     const groups = [
-      { id: 'g1', courseId: 'course-cs-401', name: 'Alpha', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01', 'ST-2026-02'] },
-      { id: 'g2', courseId: 'course-cs-401', name: 'Beta', leaderId: 'ST-2026-03', memberIds: ['ST-2026-03'] },
-      // Unrelated group in same course (no assigned students).
-      { id: 'g3', courseId: 'course-cs-401', name: 'Unrelated', leaderId: 'ST-2026-05', memberIds: ['ST-2026-05'] },
-      // Group in another course.
-      { id: 'g4', courseId: 'course-se-310', name: 'OtherCourse', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01'] },
+      { id: 'g1', courseId: 'course-cs-401', name: 'Alpha', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'] },
+      // Group in another course must be excluded.
+      { id: 'g4', courseId: 'course-se-310', name: 'OtherCourse', leaderId: 'ST-2026-04', memberIds: ['ST-2026-04'] },
     ]
     const submissionsByKey = {
       'MON-GRP::group::g1': {
@@ -1189,14 +1205,42 @@ describe('Professor Submission Monitoring', () => {
       nowMs: new Date('2026-12-23T14:00:00+05:30').getTime(),
     })
 
+    // 5 assigned: 3 in acknowledged Group Alpha (1 unit) + 2 ungrouped (2 pending units) => 1/3 = 33%.
     assert.equal(mon.mode, 'group')
-    assert.equal(mon.total, 2)
+    assert.equal(mon.total, 3)
     assert.equal(mon.submittedCount, 1)
-    assert.equal(mon.pendingCount, 1)
-    assert.equal(mon.percentage, 50)
+    assert.equal(mon.pendingCount, 2)
+    assert.equal(mon.ungroupedCount, 2)
+    assert.equal(mon.percentage, 33)
     assert.equal(mon.submitted[0].name, 'Alpha')
     assert.equal(mon.submitted[0].timingLabel, 'Late')
-    assert.equal(mon.pending[0].name, 'Beta')
+    assert.equal(
+      mon.pending.every((e) => e.entryType === 'ungrouped' && e.pendingLabel === 'Not in a group – pending group formation'),
+      true,
+    )
+
+    // Bug 2: resolveAdminAssignments and computeAdminDashboardStats must match 1/3 (33%) identically!
+    const resolved = adminUtils.resolveAdminAssignments(
+      [{ ...assignment, instructorId: 'AD-01' }],
+      submissionsByKey,
+      'AD-01',
+      usersById,
+      new Date('2026-12-23T14:00:00+05:30').getTime(),
+      groups,
+    )
+    assert.equal(resolved[0].submittedCount, 1)
+    assert.equal(resolved[0].assignedCount, 3)
+    assert.equal(resolved[0].completionPercentage, 33)
+
+    const dashStats = adminUtils.computeAdminDashboardStats(
+      resolved,
+      submissionsByKey,
+      usersById,
+      new Date('2026-12-23T14:00:00+05:30').getTime(),
+      groups,
+    )
+    assert.equal(dashStats.submitted, 1)
+    assert.equal(dashStats.totalSlots, 3)
   })
 
   it('handles empty Individual/Group assignments without division-by-zero and respects Professor ownership', () => {
@@ -1209,11 +1253,144 @@ describe('Professor Submission Monitoring', () => {
       { groups: [], usersById, submissionsByKey: {} },
     )
     assert.equal(emptyInd.percentage, 0)
+    // Bug 4: 1 ungrouped assigned student with 0 groups MUST appear as 0/1 (0%) pending!
+    assert.equal(emptyGrp.total, 1)
+    assert.equal(emptyGrp.pendingCount, 1)
+    assert.equal(emptyGrp.ungroupedCount, 1)
     assert.equal(emptyGrp.percentage, 0)
 
     const ad1Owned = adminUtils.resolveAdminAssignments(SEEDED_ASSIGNMENTS, {}, 'AD-01', usersById, REF_NOW)
     const ad2Owned = adminUtils.resolveAdminAssignments(SEEDED_ASSIGNMENTS, {}, 'AD-02', usersById, REF_NOW)
     assert.equal(ad1Owned.some((a) => a.instructorId === 'AD-02'), false)
     assert.equal(ad2Owned.some((a) => a.instructorId === 'AD-01'), false)
+  })
+})
+
+describe('Round 2 Critical Bug Fix Regressions (Bugs 1–8)', () => {
+  it('reflects group acknowledgement immediately across Student views and Students roster (Bugs 1 & 2)', () => {
+    const assignment = {
+      id: 'GRP-SYNC',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      title: 'Shared Sync Test',
+      description: 'desc',
+      instructorId: 'AD-01',
+      dueDate: '2027-02-01T23:59:00+05:30',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03'],
+      driveLinks: [],
+    }
+    const groups = [
+      { id: 'g-sync', courseId: 'course-cs-401', name: 'Sync Team', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01', 'ST-2026-02'] },
+    ]
+    const submissions = {
+      'GRP-SYNC::group::g-sync': {
+        submissionId: 'SUB-SYNC',
+        assignmentId: 'GRP-SYNC',
+        groupId: 'g-sync',
+        submittedBy: 'ST-2026-01',
+        submittedAt: '2026-12-23T10:00:00+05:30',
+        isLate: false,
+      },
+    }
+
+    // Both leader (01) and member (02) see Submitted + leader name; ungrouped (03) sees Pending.
+    const leaderView = assignUtils.resolveStudentAssignments([assignment], submissions, 'ST-2026-01', usersById, REF_NOW, groups)[0]
+    const memberView = assignUtils.resolveStudentAssignments([assignment], submissions, 'ST-2026-02', usersById, REF_NOW, groups)[0]
+    const ungroupedView = assignUtils.resolveStudentAssignments([assignment], submissions, 'ST-2026-03', usersById, REF_NOW, groups)[0]
+    assert.equal(leaderView.status, ASSIGNMENT_STATUS.SUBMITTED)
+    assert.equal(memberView.status, ASSIGNMENT_STATUS.SUBMITTED)
+    assert.equal(memberView.acknowledgedByName, 'Aarav Sharma')
+    assert.equal(ungroupedView.status, ASSIGNMENT_STATUS.PENDING)
+
+    // Professor Students roster reflects group acknowledgement accurately.
+    const roster = adminUtils.computeStudentRosterStats(
+      [assignment],
+      STUDENT_USERS.slice(0, 3),
+      submissions,
+      REF_NOW,
+      groups,
+    )
+    assert.equal(roster.find((r) => r.student.id === 'ST-2026-01').submitted, 1)
+    assert.equal(roster.find((r) => r.student.id === 'ST-2026-02').submitted, 1)
+    assert.equal(roster.find((r) => r.student.id === 'ST-2026-03').pending, 1)
+  })
+
+  it('upgrades legacy assignment-derived course titles safely and preserves custom titles (Bug 6)', () => {
+    const legacyCourses = [
+      { id: 'course-cs-401', code: 'CS-401', title: 'Distributed Consensus Lab Report', term: 'Fall 2026', instructorId: 'AD-01', enrolledStudentIds: ['ST-2026-01'] },
+      { id: 'course-se-310', code: 'SE-310', title: 'Professor Custom Title', term: 'Fall 2026', instructorId: 'AD-02', enrolledStudentIds: ['ST-2026-02'] },
+    ]
+    const migrated = courseSvc.migrateCoursesFromAssignments(legacyCourses, SEEDED_ASSIGNMENTS)
+    const cs401 = migrated.courses.find((c) => c.code === 'CS-401')
+    const se310 = migrated.courses.find((c) => c.code === 'SE-310')
+
+    assert.equal(cs401.title, 'Distributed Systems')
+    assert.equal(se310.title, 'Professor Custom Title')
+    assert.deepEqual(cs401.enrolledStudentIds, ['ST-2026-01'])
+
+    // Idempotent second pass.
+    const second = courseSvc.migrateCoursesFromAssignments(migrated.courses, migrated.assignments)
+    assert.equal(second.coursesChanged, false)
+  })
+
+  it('validates OneDrive & submissionType inside the unified AssignmentFormDrawer validator (Bug 3)', () => {
+    const bad = adminUtils.validateAssignmentForm({
+      courseCode: 'CS-401',
+      title: 'Lab',
+      description: 'Desc',
+      dueDate: '2027-01-10T18:00',
+      oneDriveLink: 'https://invalid.example.com/file',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01'],
+      driveLinks: [],
+    })
+    assert.equal(bad.isValid, false)
+    assert.ok(bad.errors.oneDriveLink)
+
+    const good = adminUtils.validateAssignmentForm({
+      courseCode: 'CS-401',
+      title: 'Lab',
+      description: 'Desc',
+      dueDate: '2027-01-10T18:00',
+      oneDriveLink: 'https://1drv.ms/b/s!ValidDemo',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01'],
+      driveLinks: [],
+    })
+    assert.equal(good.isValid, true)
+  })
+
+  it('handles mixed assigned/non-assigned group members and course with zero enrolled students (edge cases)', () => {
+    const assignment = {
+      id: 'MIX-1',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      dueDate: '2027-01-10T18:00:00Z',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02'],
+    }
+    const groups = [
+      // Contains 1 assigned student (01) and 1 non-assigned student (05) — still eligible!
+      { id: 'g-mix', courseId: 'course-cs-401', name: 'Mixed', leaderId: 'ST-2026-05', memberIds: ['ST-2026-05', 'ST-2026-01'] },
+      // Contains only non-assigned student (04) — excluded!
+      { id: 'g-excl', courseId: 'course-cs-401', name: 'Excluded', leaderId: 'ST-2026-04', memberIds: ['ST-2026-04'] },
+    ]
+    const mon = adminUtils.buildProfessorAssignmentMonitoring(assignment, {
+      groups,
+      usersById,
+      submissionsByKey: {},
+    })
+    assert.equal(mon.groupCount, 1)
+    assert.equal(mon.ungroupedCount, 1)
+    assert.equal(mon.total, 2)
+    assert.equal(mon.percentage, 0)
+
+    const emptyCourseMon = adminUtils.buildProfessorAssignmentMonitoring(
+      { ...assignment, assignedStudentIds: [] },
+      { groups, usersById, submissionsByKey: {} },
+    )
+    assert.equal(emptyCourseMon.total, 0)
+    assert.equal(emptyCourseMon.percentage, 0)
   })
 })

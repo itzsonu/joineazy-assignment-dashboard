@@ -54,28 +54,76 @@ export function getAssignmentStatusForStudent(
   return ASSIGNMENT_STATUS.PENDING
 }
 
+/**
+ * Finds the student's authoritative submission record:
+ * - Group assignments: looks up `{assignmentId}::group::{groupId}` for the student's course group.
+ * - Individual assignments: looks up `{assignmentId}::{studentId}`.
+ */
+export function findStudentEffectiveSubmission(
+  assignment,
+  studentId,
+  submissionsByKey = {},
+  groups = [],
+) {
+  if (!assignment || !studentId) {
+    return { group: null, submission: null }
+  }
+
+  if (assignment.submissionType === 'group') {
+    const courseGroup =
+      (Array.isArray(groups) ? groups : []).find(
+        (group) =>
+          group &&
+          assignment.courseId &&
+          group.courseId === assignment.courseId &&
+          Array.isArray(group.memberIds) &&
+          group.memberIds.includes(studentId),
+      ) ?? null
+    const submission = courseGroup
+      ? submissionsByKey[makeGroupSubmissionKey(assignment.id, courseGroup.id)] ?? null
+      : null
+    return { group: courseGroup, submission }
+  }
+
+  return {
+    group: null,
+    submission: submissionsByKey[makeSubmissionKey(assignment.id, studentId)] ?? null,
+  }
+}
+
 export function resolveStudentAssignments(
   assignments,
   submissionsByKey,
   studentId,
   usersById,
   nowMs = Date.now(),
+  groups = [],
 ) {
   if (!studentId) return []
 
   return assignments
     .filter((assignment) => assignment.assignedStudentIds.includes(studentId))
     .map((assignment) => {
-      const key = makeSubmissionKey(assignment.id, studentId)
-      const submission = submissionsByKey[key] ?? null
+      const { group, submission } = findStudentEffectiveSubmission(
+        assignment,
+        studentId,
+        submissionsByKey,
+        groups,
+      )
       const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
       const instructor = usersById?.[assignment.instructorId] ?? null
+      const acknowledgedByName =
+        assignment.submissionType === 'group' && submission?.submittedBy
+          ? usersById?.[submission.submittedBy]?.name ?? submission.submittedBy
+          : null
 
       return {
         ...assignment,
         instructorName: instructor?.name ?? 'Faculty Instructor',
         instructorInitials: instructor?.initials ?? 'FI',
+        group,
         submission,
+        acknowledgedByName,
         status,
         isLateSubmission: Boolean(submission?.isLate),
       }

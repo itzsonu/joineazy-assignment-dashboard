@@ -20,7 +20,7 @@ import {
   StatusBadge,
 } from '@/components/common'
 import { SubmissionReceiptModal } from '@/components/student'
-import { useAssignments, useAuth, useNotifications, useToast } from '@/hooks'
+import { useAssignments, useAuth, useGroups, useNotifications, useToast } from '@/hooks'
 import {
   buildAssignmentTrackingRows,
   exportTrackingCsv,
@@ -38,6 +38,7 @@ export function AdminAssignmentMonitoringPage() {
     getAssignmentByIdForAdmin,
     updateAssignment,
   } = useAssignments()
+  const { groups } = useGroups()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
 
@@ -48,13 +49,20 @@ export function AdminAssignmentMonitoringPage() {
 
   // Strict creator isolation: returns null if assignment belongs to another admin.
   const assignment = useMemo(
-    () => getAssignmentByIdForAdmin(assignmentId, currentUser?.id),
-    [getAssignmentByIdForAdmin, assignmentId, currentUser?.id],
+    () => getAssignmentByIdForAdmin(assignmentId, currentUser?.id, groups),
+    [getAssignmentByIdForAdmin, assignmentId, currentUser?.id, groups],
   )
 
   const allRows = useMemo(
-    () => buildAssignmentTrackingRows(assignment, usersById, submissionsByKey),
-    [assignment, usersById, submissionsByKey],
+    () =>
+      buildAssignmentTrackingRows(
+        assignment,
+        usersById,
+        submissionsByKey,
+        Date.now(),
+        groups,
+      ),
+    [assignment, usersById, submissionsByKey, groups],
   )
 
   const visibleRows = useMemo(() => {
@@ -438,7 +446,7 @@ export function AdminAssignmentMonitoringPage() {
                       <td className="font-tabular px-4 py-3.5 text-xs text-text-umber">
                         {row.submittedAt
                           ? formatTimestamp(row.submittedAt)
-                          : '— Not submitted —'}
+                          : row.statusNote || '— Not submitted —'}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge

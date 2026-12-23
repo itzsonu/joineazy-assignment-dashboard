@@ -1,6 +1,7 @@
 export { AdminEmptyState } from './AdminEmptyState.jsx'
 export { AssignmentFormDrawer } from './AssignmentFormDrawer.jsx'
 export { CourseAssignmentModal } from './CourseAssignmentModal.jsx'
+export { CourseEnrollmentModal } from './CourseEnrollmentModal.jsx'
 export { CourseFormModal } from './CourseFormModal.jsx'
 export { DeleteAssignmentModal } from './DeleteAssignmentModal.jsx'
 export { SubmissionMonitoringModal } from './SubmissionMonitoringModal.jsx'

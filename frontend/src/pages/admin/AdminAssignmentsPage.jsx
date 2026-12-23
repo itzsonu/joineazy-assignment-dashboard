@@ -14,7 +14,7 @@ import {
   AssignmentFormDrawer,
   DeleteAssignmentModal,
 } from '@/components/admin'
-import { useAssignments, useAuth, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
 import { formatDueDate } from '@/utils/assignmentUtils'
 import { SORT_OPTIONS, getAdminMonitoringRoute } from '@/utils/constants'
 
@@ -28,6 +28,8 @@ export function AdminAssignmentsPage() {
     updateAssignment,
     deleteAssignment,
   } = useAssignments()
+  const { getCoursesForProfessor } = useCourses()
+  const { groups } = useGroups()
   const { showToast } = useToast()
 
   const [query, setQuery] = useState('')
@@ -43,8 +45,8 @@ export function AdminAssignmentsPage() {
 
   // Strictly scoped to logged-in admin creator.
   const adminAssignments = useMemo(
-    () => getAssignmentsForAdmin(currentUser?.id),
-    [getAssignmentsForAdmin, currentUser?.id],
+    () => getAssignmentsForAdmin(currentUser?.id, groups),
+    [getAssignmentsForAdmin, currentUser?.id, groups],
   )
 
   const visibleAssignments = useMemo(() => {
@@ -88,9 +90,13 @@ export function AdminAssignmentsPage() {
       return result
     }
 
+    const code = String(payload.courseCode ?? '').trim().toUpperCase()
+    const matchedCourse = getCoursesForProfessor(currentUser?.id).find(
+      (c) => c.code === code,
+    )
     const result = createAssignment({
       adminId: currentUser.id,
-      payload,
+      payload: matchedCourse ? { ...payload, courseId: matchedCourse.id } : payload,
     })
     if (result.ok) {
       showToast({

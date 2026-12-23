@@ -49,7 +49,7 @@ export function StudentAssignmentDetailPage() {
     confirmSubmission,
     confirmGroupSubmission,
   } = useAssignments()
-  const { getMyGroupInCourse } = useGroups()
+  const { groups, getMyGroupInCourse } = useGroups()
   const { showToast } = useToast()
 
   const [flowOpen, setFlowOpen] = useState(false)
@@ -58,8 +58,8 @@ export function StudentAssignmentDetailPage() {
   const [isGroupSubmitting, setIsGroupSubmitting] = useState(false)
 
   const assignment = useMemo(
-    () => getAssignmentByIdForStudent(assignmentId, currentUser?.id),
-    [getAssignmentByIdForStudent, assignmentId, currentUser?.id],
+    () => getAssignmentByIdForStudent(assignmentId, currentUser?.id, groups),
+    [getAssignmentByIdForStudent, assignmentId, currentUser?.id, groups],
   )
 
   if (!assignment) {
@@ -406,7 +406,7 @@ export function StudentAssignmentDetailPage() {
                       : 'bg-brand-pine hover:bg-brand-pine-hover'
                   }`}
                 >
-                  {isOverdue ? 'Submit Late Assignment' : 'Submit Assignment'}
+                  Yes, I have submitted
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -427,7 +427,7 @@ export function StudentAssignmentDetailPage() {
                 : 'bg-brand-pine hover:bg-brand-pine-hover'
             }`}
           >
-            {isOverdue ? 'Submit Late Assignment' : 'Submit Assignment'}
+            Yes, I have submitted
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>

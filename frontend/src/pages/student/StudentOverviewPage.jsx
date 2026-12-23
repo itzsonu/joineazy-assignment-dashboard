@@ -8,7 +8,7 @@ import {
   StatusBadge,
 } from '@/components/common'
 import { StudentEmptyState } from '@/components/student'
-import { useAssignments, useAuth, useCourses } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups } from '@/hooks'
 import {
   computeProgressStats,
   formatDueDate,
@@ -25,6 +25,7 @@ export function StudentOverviewPage() {
   const { currentUser } = useAuth()
   const { getAssignmentsForStudent } = useAssignments()
   const { getCoursesForStudent } = useCourses()
+  const { groups } = useGroups()
 
   const enrolledCourses = useMemo(
     () => getCoursesForStudent(currentUser?.id),
@@ -32,8 +33,8 @@ export function StudentOverviewPage() {
   )
 
   const studentAssignments = useMemo(
-    () => getAssignmentsForStudent(currentUser?.id),
-    [getAssignmentsForStudent, currentUser?.id],
+    () => getAssignmentsForStudent(currentUser?.id, groups),
+    [getAssignmentsForStudent, currentUser?.id, groups],
   )
 
   const stats = useMemo(

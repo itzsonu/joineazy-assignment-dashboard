@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { AlertCircle, Loader2, Plus, Trash2, UserRound, Users, X } from 'lucide-react'
 import { Avatar } from '@/components/common'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import {
+  splitIsoToDateAndTime,
   toDatetimeLocalValue,
   validateAssignmentForm,
 } from '@/utils/adminUtils'
 import { makeSubmissionKey } from '@/utils/assignmentUtils'
+import { SUBMISSION_TYPES } from '@/utils/constants'
 
 let driveRowCounter = 0
 
@@ -19,15 +21,24 @@ function makeDriveRowId() {
 
 function buildInitialForm(mode, assignment, students) {
   if (mode === 'edit' && assignment) {
+    const { date, time } = splitIsoToDateAndTime(assignment.dueDate)
     return {
       courseCode: assignment.courseCode ?? '',
       title: assignment.title ?? '',
       description: assignment.description ?? '',
       dueDate: toDatetimeLocalValue(assignment.dueDate),
+      deadlineDate: date,
+      deadlineTime: time,
+      oneDriveLink: assignment.oneDriveLink ?? '',
+      submissionType:
+        assignment.submissionType === SUBMISSION_TYPES.GROUP
+          ? SUBMISSION_TYPES.GROUP
+          : SUBMISSION_TYPES.INDIVIDUAL,
       driveLinks:
         assignment.driveLinks?.length > 0
           ? assignment.driveLinks.map((link) => ({
               rowId: makeDriveRowId(),
+              id: link.id,
               label: link.label ?? '',
               url: link.url ?? '',
               isDemoPlaceholder: Boolean(link.isDemoPlaceholder),
@@ -43,6 +54,10 @@ function buildInitialForm(mode, assignment, students) {
     title: '',
     description: '',
     dueDate: '',
+    deadlineDate: '',
+    deadlineTime: '23:59',
+    oneDriveLink: '',
+    submissionType: SUBMISSION_TYPES.INDIVIDUAL,
     driveLinks: [],
     rubricText: '',
     assignedStudentIds: students.map((student) => student.id),
@@ -171,7 +186,12 @@ export function AssignmentFormDrawer({
     event.preventDefault()
     if (isSaving) return
 
-    const validation = validateAssignmentForm(form)
+    const combinedDueDate =
+      form.deadlineDate && form.deadlineTime
+        ? `${form.deadlineDate}T${form.deadlineTime}`
+        : ''
+    const formForValidation = { ...form, dueDate: combinedDueDate }
+    const validation = validateAssignmentForm(formForValidation)
     if (!validation.isValid) {
       setErrors(validation.errors)
       return
@@ -184,7 +204,9 @@ export function AssignmentFormDrawer({
       courseCode: form.courseCode,
       title: form.title,
       description: form.description,
-      dueDate: form.dueDate,
+      dueDate: combinedDueDate,
+      oneDriveLink: form.oneDriveLink,
+      submissionType: form.submissionType,
       driveLinks: form.driveLinks,
       rubric: form.rubricText.split('\n').filter((line) => line.trim()),
       assignedStudentIds: form.assignedStudentIds,
@@ -318,25 +340,142 @@ export function AssignmentFormDrawer({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="asgn-due-date"
+                className="mb-1 block text-xs font-medium text-text-ink"
+              >
+                Deadline Date *
+              </label>
+              <input
+                id="asgn-due-date"
+                type="date"
+                value={form.deadlineDate}
+                onChange={(e) => {
+                  const nextDate = e.target.value
+                  setForm((prev) => ({
+                    ...prev,
+                    deadlineDate: nextDate,
+                    dueDate:
+                      nextDate && prev.deadlineTime
+                        ? `${nextDate}T${prev.deadlineTime}`
+                        : '',
+                  }))
+                  if (errors.dueDate) {
+                    setErrors((prev) => ({ ...prev, dueDate: undefined }))
+                  }
+                }}
+                className={`w-full rounded-[8px] border bg-surface-white px-3 py-2 text-sm text-text-ink ${
+                  errors.dueDate ? 'border-status-overdue-dot' : 'border-border-sand'
+                }`}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="asgn-due-time"
+                className="mb-1 block text-xs font-medium text-text-ink"
+              >
+                Deadline Time *
+              </label>
+              <input
+                id="asgn-due-time"
+                type="time"
+                value={form.deadlineTime}
+                onChange={(e) => {
+                  const nextTime = e.target.value
+                  setForm((prev) => ({
+                    ...prev,
+                    deadlineTime: nextTime,
+                    dueDate:
+                      prev.deadlineDate && nextTime
+                        ? `${prev.deadlineDate}T${nextTime}`
+                        : '',
+                  }))
+                  if (errors.dueDate) {
+                    setErrors((prev) => ({ ...prev, dueDate: undefined }))
+                  }
+                }}
+                className={`w-full rounded-[8px] border bg-surface-white px-3 py-2 text-sm text-text-ink ${
+                  errors.dueDate ? 'border-status-overdue-dot' : 'border-border-sand'
+                }`}
+              />
+            </div>
+          </div>
+          {errors.dueDate && (
+            <p role="alert" className="-mt-2 text-[11px] text-status-overdue-text">
+              {errors.dueDate}
+            </p>
+          )}
+
           <div>
             <label
-              htmlFor="asgn-due"
+              htmlFor="asgn-onedrive"
               className="mb-1 block text-xs font-medium text-text-ink"
             >
-              Due Date &amp; Time *
+              OneDrive Link{' '}
+              <span className="font-normal text-text-ash">(optional if Drive links exist)</span>
             </label>
             <input
-              id="asgn-due"
-              type="datetime-local"
-              value={form.dueDate}
-              onChange={(e) => updateField('dueDate', e.target.value)}
-              className={`w-full rounded-[8px] border bg-surface-white px-3 py-2 text-sm text-text-ink ${
-                errors.dueDate ? 'border-status-overdue-dot' : 'border-border-sand'
+              id="asgn-onedrive"
+              type="url"
+              value={form.oneDriveLink}
+              onChange={(e) => updateField('oneDriveLink', e.target.value)}
+              placeholder="https://onedrive.live.com/... or https://1drv.ms/..."
+              aria-invalid={Boolean(errors.oneDriveLink)}
+              className={`w-full rounded-[8px] border bg-surface-white px-3 py-2 text-xs text-text-ink placeholder:text-text-ash ${
+                errors.oneDriveLink ? 'border-status-overdue-dot' : 'border-border-sand'
               }`}
             />
-            {errors.dueDate && (
+            {errors.oneDriveLink && (
               <p role="alert" className="mt-1 text-[11px] text-status-overdue-text">
-                {errors.dueDate}
+                {errors.oneDriveLink}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-text-ink">
+              Submission Type *
+            </span>
+            <div
+              className="grid grid-cols-2 rounded-full bg-surface-linen p-1"
+              role="tablist"
+              aria-label="Select submission type"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={form.submissionType === SUBMISSION_TYPES.INDIVIDUAL}
+                onClick={() => updateField('submissionType', SUBMISSION_TYPES.INDIVIDUAL)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  form.submissionType === SUBMISSION_TYPES.INDIVIDUAL
+                    ? 'bg-brand-pine text-white'
+                    : 'text-text-umber hover:text-text-ink'
+                }`}
+              >
+                <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+                Individual
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={form.submissionType === SUBMISSION_TYPES.GROUP}
+                onClick={() => updateField('submissionType', SUBMISSION_TYPES.GROUP)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  form.submissionType === SUBMISSION_TYPES.GROUP
+                    ? 'bg-brand-spruce text-white'
+                    : 'text-text-umber hover:text-text-ink'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                Group
+              </button>
+            </div>
+            {errors.submissionType && (
+              <p role="alert" className="mt-1 text-[11px] text-status-overdue-text">
+                {errors.submissionType}
               </p>
             )}
           </div>

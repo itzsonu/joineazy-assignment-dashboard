@@ -4,10 +4,15 @@ import { GoogleDriveIcon } from '@/assets/icons'
 import { DriveLinkPill, StatusBadge } from '@/components/common'
 import {
   formatDueDate,
+  formatTimestamp,
   getRelativeDeadline,
   isValidGoogleDriveUrl,
 } from '@/utils/assignmentUtils'
-import { ASSIGNMENT_STATUS, getStudentDetailRoute } from '@/utils/constants'
+import {
+  ASSIGNMENT_STATUS,
+  SUBMISSION_TYPES,
+  getStudentDetailRoute,
+} from '@/utils/constants'
 
 /**
  * Reusable assignment row/card for Student Listing and Archive views.
@@ -52,6 +57,16 @@ export function AssignmentRowCard({ assignment }) {
           <p className="mt-1.5 line-clamp-1 text-xs text-text-ash">
             {assignment.description}
           </p>
+          {assignment.submissionType === SUBMISSION_TYPES.GROUP &&
+            assignment.submission &&
+            assignment.acknowledgedByName && (
+              <p className="mt-1 text-[11px] font-medium text-status-submitted-text">
+                Acknowledged by {assignment.acknowledgedByName} on{' '}
+                <span className="font-tabular">
+                  {formatTimestamp(assignment.submission.submittedAt)}
+                </span>
+              </p>
+            )}
         </div>
       </div>
 

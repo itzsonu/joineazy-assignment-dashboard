@@ -1,5 +1,6 @@
 import { ASSIGNMENT_STATUS } from '@/utils/constants'
 import {
+  findStudentEffectiveSubmission,
   getAssignmentStatusForStudent,
   getCalendarDayDiff,
   isDeadlinePast,
@@ -11,8 +12,8 @@ import {
 
 /**
  * Returns only assignments created by the specified admin, enriched with
- * live submission counts and completion percentage:
- *   submitted / assigned × 100
+ * live submission counts and completion percentage derived from the single
+ * authoritative `buildProfessorAssignmentMonitoring()` calculation.
  */
 export function resolveAdminAssignments(
   assignments,
@@ -20,40 +21,34 @@ export function resolveAdminAssignments(
   adminId,
   usersById,
   nowMs = Date.now(),
+  groups = [],
 ) {
   if (!adminId) return []
 
   return assignments
     .filter((assignment) => assignment.instructorId === adminId)
     .map((assignment) => {
-      const assignedIds = assignment.assignedStudentIds ?? []
-      let submittedCount = 0
-      let pendingCount = 0
-      let overdueCount = 0
+      const monitoring = buildProfessorAssignmentMonitoring(assignment, {
+        groups,
+        usersById,
+        submissionsByKey,
+        nowMs,
+      })
 
-      for (const studentId of assignedIds) {
-        const key = makeSubmissionKey(assignment.id, studentId)
-        const submission = submissionsByKey[key] ?? null
-        const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
-        if (status === ASSIGNMENT_STATUS.SUBMITTED) submittedCount += 1
-        else if (status === ASSIGNMENT_STATUS.OVERDUE) overdueCount += 1
-        else pendingCount += 1
-      }
-
-      const assignedCount = assignedIds.length
-      const completionPercentage =
-        assignedCount > 0 ? Math.round((submittedCount / assignedCount) * 100) : 0
-
+      const overdueCount = monitoring.pending.filter((entry) => entry.isOverdue).length
+      const pendingCount = monitoring.pendingCount - overdueCount
       const instructor = usersById?.[assignment.instructorId] ?? null
 
       return {
         ...assignment,
         instructorName: instructor?.name ?? 'Faculty Instructor',
-        assignedCount,
-        submittedCount,
+        assignedCount: monitoring.total,
+        submittedCount: monitoring.submittedCount,
         pendingCount,
         overdueCount,
-        completionPercentage,
+        totalPendingIncludingOverdue: monitoring.pendingCount,
+        completionPercentage: monitoring.percentage,
+        monitoring,
       }
     })
 }
@@ -96,6 +91,22 @@ export function buildProfessorAssignmentMonitoring(
       return members.some((memberId) => assignedSet.has(memberId))
     })
 
+    // Track every assigned student who belongs to an eligible group.
+    const groupedAssignedStudents = new Set()
+    for (const group of eligibleGroups) {
+      const members = Array.isArray(group.memberIds) ? group.memberIds : []
+      for (const memberId of members) {
+        if (assignedSet.has(memberId)) {
+          groupedAssignedStudents.add(memberId)
+        }
+      }
+    }
+
+    // Assigned students without any group remain visible as outstanding pending units.
+    const ungroupedStudentIds = assignedIds.filter(
+      (studentId) => !groupedAssignedStudents.has(studentId),
+    )
+
     const submitted = []
     const pending = []
 
@@ -110,6 +121,7 @@ export function buildProfessorAssignmentMonitoring(
         const isLate = Boolean(sub.isLate)
         submitted.push({
           id: group.id,
+          entryType: 'group',
           name: group.name,
           leaderId: group.leaderId,
           leaderName,
@@ -126,6 +138,7 @@ export function buildProfessorAssignmentMonitoring(
       } else {
         pending.push({
           id: group.id,
+          entryType: 'group',
           name: group.name,
           leaderId: group.leaderId,
           leaderName,
@@ -134,11 +147,28 @@ export function buildProfessorAssignmentMonitoring(
           deadline: assignment.dueDate,
           isOverdue: isOverdueNow,
           status: 'Pending',
+          pendingLabel: 'Pending acknowledgement',
         })
       }
     }
 
-    const total = eligibleGroups.length
+    for (const studentId of ungroupedStudentIds) {
+      const student = usersById?.[studentId] ?? null
+      pending.push({
+        id: `ungrouped-${studentId}`,
+        entryType: 'ungrouped',
+        studentId,
+        name: student?.name ?? studentId,
+        email: student?.email ?? '',
+        student,
+        deadline: assignment.dueDate,
+        isOverdue: isOverdueNow,
+        status: 'Pending',
+        pendingLabel: 'Not in a group – pending group formation',
+      })
+    }
+
+    const total = eligibleGroups.length + ungroupedStudentIds.length
     const submittedCount = submitted.length
     const pendingCount = pending.length
     const percentage = total > 0 ? Math.round((submittedCount / total) * 100) : 0
@@ -148,6 +178,8 @@ export function buildProfessorAssignmentMonitoring(
       total,
       submittedCount,
       pendingCount,
+      ungroupedCount: ungroupedStudentIds.length,
+      groupCount: eligibleGroups.length,
       percentage,
       submitted,
       pending,
@@ -208,13 +240,15 @@ export function buildProfessorAssignmentMonitoring(
 }
 
 /**
- * Computes aggregate KPI metrics strictly for the logged-in admin's own assignments.
+ * Computes aggregate KPI metrics strictly for the logged-in admin's own assignments,
+ * reusing each assignment's authoritative monitoring counts (consistent across all pages).
  */
 export function computeAdminDashboardStats(
   adminAssignments,
   submissionsByKey,
   usersById,
   nowMs = Date.now(),
+  groups = [],
 ) {
   const totalAssignments = adminAssignments.length
   const uniqueAssignedStudentIds = new Set()
@@ -225,22 +259,36 @@ export function computeAdminDashboardStats(
   const overdueFollowUps = []
 
   for (const assignment of adminAssignments) {
-    totalSlots += assignment.assignedCount
-    submitted += assignment.submittedCount
-    pending += assignment.pendingCount
-    overdue += assignment.overdueCount
+    const monitoring =
+      assignment.monitoring ??
+      buildProfessorAssignmentMonitoring(assignment, {
+        groups,
+        usersById,
+        submissionsByKey,
+        nowMs,
+      })
 
-    for (const studentId of assignment.assignedStudentIds) {
+    const assignmentOverdue = monitoring.pending.filter((entry) => entry.isOverdue).length
+    totalSlots += monitoring.total
+    submitted += monitoring.submittedCount
+    pending += monitoring.pendingCount - assignmentOverdue
+    overdue += assignmentOverdue
+
+    for (const studentId of assignment.assignedStudentIds ?? []) {
       uniqueAssignedStudentIds.add(studentId)
-      const key = makeSubmissionKey(assignment.id, studentId)
-      const submission = submissionsByKey[key] ?? null
+      const { submission } = findStudentEffectiveSubmission(
+        assignment,
+        studentId,
+        submissionsByKey,
+        groups,
+      )
       const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
       if (status === ASSIGNMENT_STATUS.OVERDUE) {
         const student = usersById?.[studentId] ?? null
         const dayDiff = getCalendarDayDiff(assignment.dueDate, nowMs)
         const daysOverdue = Math.max(1, dayDiff === null ? 1 : Math.abs(dayDiff))
         overdueFollowUps.push({
-          key,
+          key: makeSubmissionKey(assignment.id, studentId),
           assignmentId: assignment.id,
           courseCode: assignment.courseCode,
           assignmentTitle: assignment.title,
@@ -270,44 +318,59 @@ export function computeAdminDashboardStats(
 
 /**
  * Builds the per-assignment student tracking table containing EVERY assigned
- * student (never only submitted ones).
+ * student, reflecting both Individual and shared Group acknowledgements.
  */
 export function buildAssignmentTrackingRows(
   assignment,
   usersById,
   submissionsByKey,
   nowMs = Date.now(),
+  groups = [],
 ) {
   if (!assignment) return []
 
-  return assignment.assignedStudentIds.map((studentId) => {
+  return (assignment.assignedStudentIds ?? []).map((studentId) => {
     const student = usersById?.[studentId] ?? null
-    const key = makeSubmissionKey(assignment.id, studentId)
-    const submission = submissionsByKey[key] ?? null
+    const { group, submission } = findStudentEffectiveSubmission(
+      assignment,
+      studentId,
+      submissionsByKey,
+      groups,
+    )
     const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
+    const isGroup = assignment.submissionType === 'group'
 
     return {
       studentId,
       studentName: student?.name ?? studentId,
       studentEmail: student?.email ?? '',
       student,
+      group,
       status,
       submission,
       submittedAt: submission?.submittedAt ?? null,
       isLateSubmission: Boolean(submission?.isLate),
+      statusNote:
+        isGroup && !group
+          ? 'Not in a group – pending group formation'
+          : isGroup && group && !submission
+            ? `Group: ${group.name} (pending leader acknowledgement)`
+            : '',
     }
   })
 }
 
 /**
- * Computes individual completion stats for all 5 students scoped strictly
- * to the logged-in admin's own created assignments (strict creator isolation).
+ * Computes individual completion stats for all students scoped strictly
+ * to the logged-in admin's own created assignments, reflecting BOTH Individual
+ * and Group acknowledgements (each student sees their group's shared status once).
  */
 export function computeStudentRosterStats(
   adminAssignments,
   students,
   submissionsByKey,
   nowMs = Date.now(),
+  groups = [],
 ) {
   return students.map((student) => {
     let assigned = 0
@@ -318,8 +381,12 @@ export function computeStudentRosterStats(
     for (const assignment of adminAssignments) {
       if (!assignment.assignedStudentIds.includes(student.id)) continue
       assigned += 1
-      const key = makeSubmissionKey(assignment.id, student.id)
-      const submission = submissionsByKey[key] ?? null
+      const { submission } = findStudentEffectiveSubmission(
+        assignment,
+        student.id,
+        submissionsByKey,
+        groups,
+      )
       const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
       if (status === ASSIGNMENT_STATUS.SUBMITTED) submitted += 1
       else if (status === ASSIGNMENT_STATUS.OVERDUE) overdue += 1
@@ -364,6 +431,20 @@ export function validateAssignmentForm(form) {
 
   if (!Array.isArray(form.assignedStudentIds) || form.assignedStudentIds.length === 0) {
     errors.assignedStudentIds = 'Assign this coursework to at least one student.'
+  }
+
+  const trimmedOneDrive = String(form.oneDriveLink ?? '').trim()
+  if (trimmedOneDrive && !isValidOneDriveUrl(trimmedOneDrive)) {
+    errors.oneDriveLink =
+      'Enter a valid HTTPS OneDrive or SharePoint link (onedrive.live.com, 1drv.ms, or *.sharepoint.com).'
+  }
+
+  if (
+    form.submissionType !== undefined &&
+    form.submissionType !== 'individual' &&
+    form.submissionType !== 'group'
+  ) {
+    errors.submissionType = 'Select Individual or Group submission type.'
   }
 
   const links = Array.isArray(form.driveLinks) ? form.driveLinks : []

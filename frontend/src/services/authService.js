@@ -353,7 +353,7 @@ export async function authenticateMockUser({ email, password, role }) {
     }
   }
 
-  if (matchedUser.passwordHash && matchedUser.passwordHash !== demoDigest(password)) {
+  if (!matchedUser.passwordHash || matchedUser.passwordHash !== demoDigest(password)) {
     return {
       ok: false,
       field: 'form',

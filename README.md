@@ -93,7 +93,7 @@ npm run dev
 
 ## Demo Login Details
 
-Seeded demo accounts accept **any non-empty password** on `/login` (you can also search and select them directly via the dropdown or register new Student/Professor accounts on `/register`, which verify their chosen password).
+Seeded demo accounts verify against the demo password **`joineazy-demo`** (stored only as a non-plaintext digest — wrong passwords are rejected). You can also register new Student/Professor accounts on `/register`, which verify their chosen password.
 
 ### Professor Accounts (Internal Role: `admin`)
 

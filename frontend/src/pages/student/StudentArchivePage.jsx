@@ -4,7 +4,7 @@ import {
   AssignmentRowCard,
   StudentEmptyState,
 } from '@/components/student'
-import { useAssignments, useAuth } from '@/hooks'
+import { useAssignments, useAuth, useGroups } from '@/hooks'
 import { filterAndSortAssignments } from '@/utils/assignmentUtils'
 import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
 
@@ -14,23 +14,24 @@ import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
 export function StudentArchivePage() {
   const { currentUser } = useAuth()
   const { getAssignmentsForStudent } = useAssignments()
+  const { groups } = useGroups()
   const [query, setQuery] = useState('')
 
   const submittedAssignments = useMemo(() => {
-    const all = getAssignmentsForStudent(currentUser?.id)
+    const all = getAssignmentsForStudent(currentUser?.id, groups)
     return filterAndSortAssignments(all, {
       query,
       status: ASSIGNMENT_STATUS.SUBMITTED,
       sortBy: SORT_OPTIONS.DUE_DESC,
     })
-  }, [getAssignmentsForStudent, currentUser?.id, query])
+  }, [getAssignmentsForStudent, currentUser?.id, groups, query])
 
   const totalSubmitted = useMemo(
     () =>
-      getAssignmentsForStudent(currentUser?.id).filter(
+      getAssignmentsForStudent(currentUser?.id, groups).filter(
         (item) => item.status === ASSIGNMENT_STATUS.SUBMITTED,
       ).length,
-    [getAssignmentsForStudent, currentUser?.id],
+    [getAssignmentsForStudent, currentUser?.id, groups],
   )
 
   return (

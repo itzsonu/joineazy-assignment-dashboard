@@ -147,10 +147,13 @@ export function CourseProvider({ children }) {
   )
 
   const enrollStudent = useCallback(
-    ({ courseId, studentId }) => {
+    ({ courseId, studentId, professorId = null }) => {
       const target = courses.find((course) => course.id === courseId)
       if (!target) {
         return { ok: false, error: 'Course not found.' }
+      }
+      if (professorId && target.instructorId !== professorId) {
+        return { ok: false, error: 'You can only manage enrolment for your own courses.' }
       }
       if (!studentId || !usersById?.[studentId]) {
         return { ok: false, error: 'Student account not found.' }
@@ -173,6 +176,34 @@ export function CourseProvider({ children }) {
     [courses, usersById],
   )
 
+  const unenrollStudent = useCallback(
+    ({ courseId, studentId, professorId = null }) => {
+      const target = courses.find((course) => course.id === courseId)
+      if (!target) {
+        return { ok: false, error: 'Course not found.' }
+      }
+      if (professorId && target.instructorId !== professorId) {
+        return { ok: false, error: 'You can only manage enrolment for your own courses.' }
+      }
+      if (!target.enrolledStudentIds.includes(studentId)) {
+        return { ok: true, course: target }
+      }
+
+      // Removing from course enrolment never deletes historical submissions.
+      const updated = {
+        ...target,
+        enrolledStudentIds: target.enrolledStudentIds.filter((id) => id !== studentId),
+      }
+      const nextCourses = courses.map((course) =>
+        course.id === courseId ? updated : course,
+      )
+      saveCoursesList(nextCourses)
+      setCourses(nextCourses)
+      return { ok: true, course: updated }
+    },
+    [courses],
+  )
+
   const value = useMemo(
     () => ({
       courses,
@@ -182,6 +213,7 @@ export function CourseProvider({ children }) {
       createCourse,
       updateCourse,
       enrollStudent,
+      unenrollStudent,
     }),
     [
       courses,
@@ -191,6 +223,7 @@ export function CourseProvider({ children }) {
       createCourse,
       updateCourse,
       enrollStudent,
+      unenrollStudent,
     ],
   )
 

@@ -7,11 +7,13 @@ import {
   ExternalLink,
   Pencil,
   Plus,
+  Users,
 } from 'lucide-react'
 import { OneDriveIcon } from '@/assets/icons'
 import {
   AdminEmptyState,
   CourseAssignmentModal,
+  CourseEnrollmentModal,
   SubmissionMonitoringModal,
 } from '@/components/admin'
 import {
@@ -53,8 +55,9 @@ function DeadlineStatusBadge({ dueDate }) {
 export function AdminCourseAssignmentsPage() {
   const { courseId } = useParams()
   const { currentUser } = useAuth()
-  const { getCourseById } = useCourses()
+  const { getCourseById, enrollStudent, unenrollStudent } = useCourses()
   const {
+    students,
     usersById,
     submissionsByKey,
     getAssignmentsForAdmin,
@@ -71,6 +74,7 @@ export function AdminCourseAssignmentsPage() {
   })
   const [detailAssignmentId, setDetailAssignmentId] = useState(null)
   const [monitorAssignmentId, setMonitorAssignmentId] = useState(null)
+  const [enrollmentOpen, setEnrollmentOpen] = useState(false)
 
   const course = getCourseById(courseId)
   const isOwner = Boolean(course && course.instructorId === currentUser?.id)
@@ -131,6 +135,44 @@ export function AdminCourseAssignmentsPage() {
         />
       </div>
     )
+  }
+
+  function handleEnrollStudent(student) {
+    const result = enrollStudent({
+      courseId: course.id,
+      studentId: student.id,
+      professorId: currentUser.id,
+    })
+    if (result.ok) {
+      showToast({
+        variant: 'success',
+        message: `${student.name} enrolled in ${course.code}`,
+      })
+    } else {
+      showToast({
+        variant: 'error',
+        message: result.error || 'Could not enroll student.',
+      })
+    }
+  }
+
+  function handleUnenrollStudent(student) {
+    const result = unenrollStudent({
+      courseId: course.id,
+      studentId: student.id,
+      professorId: currentUser.id,
+    })
+    if (result.ok) {
+      showToast({
+        variant: 'success',
+        message: `${student.name} removed from ${course.code}`,
+      })
+    } else {
+      showToast({
+        variant: 'error',
+        message: result.error || 'Could not remove student.',
+      })
+    }
   }
 
   function handleSaveAssignment(payload) {
@@ -194,16 +236,26 @@ export function AdminCourseAssignmentsPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              setFormState({ open: true, mode: 'create', assignment: null })
-            }
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Create Assignment
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEnrollmentOpen(true)}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-border-sand bg-surface-white px-3.5 py-2.5 text-xs font-semibold text-text-ink transition-colors hover:bg-canvas-ivory"
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Manage Students
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setFormState({ open: true, mode: 'create', assignment: null })
+              }
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-brand-pine px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-pine-hover"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create Assignment
+            </button>
+          </div>
         </header>
       </div>
 
@@ -235,8 +287,8 @@ export function AdminCourseAssignmentsPage() {
               isDeadlinePast(assignment.dueDate) && monitoring.pendingCount > 0
             const unitLabel = isGroup
               ? monitoring.total === 1
-                ? 'group'
-                : 'groups'
+                ? 'unit'
+                : 'units'
               : monitoring.total === 1
                 ? 'student'
                 : 'students'
@@ -450,6 +502,15 @@ export function AdminCourseAssignmentsPage() {
           </div>
         )}
       </ModalShell>
+
+      <CourseEnrollmentModal
+        isOpen={enrollmentOpen}
+        course={course}
+        students={students}
+        onClose={() => setEnrollmentOpen(false)}
+        onEnroll={handleEnrollStudent}
+        onUnenroll={handleUnenrollStudent}
+      />
 
       <SubmissionMonitoringModal
         isOpen={Boolean(monitorAssignment)}

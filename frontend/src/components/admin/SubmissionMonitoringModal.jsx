@@ -22,8 +22,8 @@ export function SubmissionMonitoringModal({
   const isGroup = monitoring.mode === SUBMISSION_TYPES.GROUP
   const unitLabel = isGroup
     ? monitoring.total === 1
-      ? 'group'
-      : 'groups'
+      ? 'unit'
+      : 'units'
     : monitoring.total === 1
       ? 'student'
       : 'students'
@@ -231,7 +231,7 @@ export function SubmissionMonitoringModal({
               <section className="space-y-2">
                 <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-status-pending-text uppercase">
                   <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Pending {isGroup ? 'Groups' : 'Students'} ({monitoring.pendingCount})
+                  Pending {isGroup ? 'Groups & Ungrouped Students' : 'Students'} ({monitoring.pendingCount})
                 </h3>
 
                 {monitoring.pending.length === 0 ? (
@@ -240,51 +240,68 @@ export function SubmissionMonitoringModal({
                   </p>
                 ) : (
                   <ul className="space-y-2">
-                    {monitoring.pending.map((entry) => (
-                      <li
-                        key={entry.id}
-                        className={`rounded-[10px] border bg-surface-white px-3.5 py-3 text-xs ${entry.isOverdue
-                          ? 'border-status-overdue-border'
-                          : 'border-border-sand'
+                    {monitoring.pending.map((entry) => {
+                      const isUngrouped = entry.entryType === 'ungrouped'
+                      return (
+                        <li
+                          key={entry.id}
+                          className={`rounded-[10px] border px-3.5 py-3 text-xs ${
+                            isUngrouped
+                              ? 'border-accent-terracotta-border bg-accent-terracotta-soft/50'
+                              : entry.isOverdue
+                                ? 'border-status-overdue-border bg-surface-white'
+                                : 'border-border-sand bg-surface-white'
                           }`}
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1 break-words">
-                            <p className="font-semibold break-words text-text-ink">{entry.name}</p>
-                            {isGroup ? (
-                              <>
-                                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
-                                  <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  Leader: {entry.leaderName}
-                                </p>
-                                <p className="mt-0.5 break-words text-[11px] text-text-ash">
-                                  Members: {entry.memberNames.join(', ')}
-                                </p>
-                                <p className="mt-1 text-[11px] text-text-umber">
-                                  Pending acknowledgement
-                                </p>
-                              </>
-                            ) : (
-                              <p className="font-tabular mt-1 inline-flex items-center gap-1 text-[11px] text-text-umber">
-                                <Calendar className="h-3 w-3" aria-hidden="true" />
-                                Deadline: {formatDueDateTime(entry.deadline)}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1 break-words">
+                              <p className="font-semibold break-words text-text-ink">
+                                {entry.name}
+                                {isUngrouped && entry.studentId && (
+                                  <span className="je-code ml-2 rounded-[4px] border border-border-sand bg-surface-white px-1.5 py-0.5 text-[10px] font-medium text-text-umber">
+                                    {entry.studentId}
+                                  </span>
+                                )}
                               </p>
-                            )}
-                          </div>
+                              {isUngrouped ? (
+                                <p className="mt-1 text-[11px] font-medium text-accent-terracotta-text">
+                                  Not in a group – pending group formation
+                                </p>
+                              ) : isGroup ? (
+                                <>
+                                  <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-accent-terracotta-text">
+                                    <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    Leader: {entry.leaderName}
+                                  </p>
+                                  <p className="mt-0.5 break-words text-[11px] text-text-ash">
+                                    Members: {entry.memberNames.join(', ')}
+                                  </p>
+                                  <p className="mt-1 text-[11px] text-text-umber">
+                                    Pending acknowledgement
+                                  </p>
+                                </>
+                              ) : (
+                                <p className="font-tabular mt-1 inline-flex items-center gap-1 text-[11px] text-text-umber">
+                                  <Calendar className="h-3 w-3" aria-hidden="true" />
+                                  Deadline: {formatDueDateTime(entry.deadline)}
+                                </p>
+                              )}
+                            </div>
 
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="rounded-full border border-status-pending-border bg-status-pending-bg px-2.5 py-0.5 text-[10px] font-semibold text-status-pending-text">
-                              Pending
-                            </span>
-                            {entry.isOverdue && (
-                              <span className="rounded-full border border-status-overdue-border bg-status-overdue-bg px-2 py-0.5 text-[10px] font-semibold text-status-overdue-text">
-                                Late
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <span className="rounded-full border border-status-pending-border bg-status-pending-bg px-2.5 py-0.5 text-[10px] font-semibold text-status-pending-text">
+                                Pending
                               </span>
-                            )}
+                              {entry.isOverdue && (
+                                <span className="rounded-full border border-status-overdue-border bg-status-overdue-bg px-2 py-0.5 text-[10px] font-semibold text-status-overdue-text">
+                                  Late
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </li>
-                    ))}
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </section>

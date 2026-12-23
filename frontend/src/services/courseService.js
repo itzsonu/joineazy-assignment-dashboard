@@ -2,6 +2,29 @@ import { STORAGE_KEYS } from '@/utils/constants'
 
 const DEFAULT_TERM = 'Fall 2026'
 
+/**
+ * Canonical academic titles for seeded courses (never derived from assignment titles).
+ */
+export const SEEDED_COURSE_TITLES = Object.freeze({
+  'SE-310': 'API Engineering & OpenAPI Standards',
+  'CS-405': 'Database Systems & Query Optimization',
+  'CS-401': 'Distributed Systems',
+  'SE-302': 'Software Architecture & System Design',
+  'CS-412': 'Graph Machine Learning Seminar',
+})
+
+/**
+ * Earlier assignment titles accidentally written as course names during Phase 4 migration.
+ * Used strictly for targeted, idempotent upgrades of unmodified legacy localStorage courses.
+ */
+const LEGACY_ASSIGNMENT_DERIVED_TITLES = Object.freeze({
+  'SE-310': 'API Contract & OpenAPI Review',
+  'CS-405': 'B-Tree Indexing Performance Audit',
+  'CS-401': 'Distributed Consensus Lab Report',
+  'SE-302': 'System Architecture Design Document',
+  'CS-412': 'Graph Neural Networks Reading Reflection',
+})
+
 function getLocalStorageSafe() {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null
@@ -107,10 +130,7 @@ export function migrateCoursesFromAssignments(existingCourses = [], assignments 
       course = {
         id: makeCourseId(code, nextCourses),
         code,
-        title:
-          typeof assignment.title === 'string' && assignment.title.trim()
-            ? assignment.title.trim()
-            : code,
+        title: SEEDED_COURSE_TITLES[code] ?? `${code} Course`,
         term: DEFAULT_TERM,
         instructorId:
           typeof assignment.instructorId === 'string' ? assignment.instructorId : '',
@@ -120,6 +140,14 @@ export function migrateCoursesFromAssignments(existingCourses = [], assignments 
       }
       nextCourses.push(course)
       coursesByCode.set(code, course)
+      coursesChanged = true
+    } else if (
+      SEEDED_COURSE_TITLES[code] &&
+      course.title === LEGACY_ASSIGNMENT_DERIVED_TITLES[code]
+    ) {
+      // Targeted idempotent upgrade: fix legacy assignment-derived course title
+      // without touching custom Professor-renamed courses or enrolment/data.
+      course.title = SEEDED_COURSE_TITLES[code]
       coursesChanged = true
     }
   }
