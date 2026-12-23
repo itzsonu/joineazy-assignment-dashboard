@@ -108,6 +108,16 @@ export function SubmissionMonitoringModal({
               Total expected:{' '}
               <strong className="font-tabular text-text-ink">{monitoring.total}</strong>
             </span>
+            {isGroup && (
+              <span className="inline-flex items-center gap-1.5 text-text-ash">
+                Students:{' '}
+                <strong className="font-tabular text-text-ink">
+                  {monitoring.studentSubmittedCount}/{monitoring.studentTotal}
+                </strong>{' '}
+                ({monitoring.groupCount} {monitoring.groupCount === 1 ? 'group' : 'groups'} ·{' '}
+                {monitoring.ungroupedCount} ungrouped)
+              </span>
+            )}
           </div>
         </div>
 
@@ -245,13 +255,12 @@ export function SubmissionMonitoringModal({
                       return (
                         <li
                           key={entry.id}
-                          className={`rounded-[10px] border px-3.5 py-3 text-xs ${
-                            isUngrouped
-                              ? 'border-accent-terracotta-border bg-accent-terracotta-soft/50'
-                              : entry.isOverdue
-                                ? 'border-status-overdue-border bg-surface-white'
-                                : 'border-border-sand bg-surface-white'
-                          }`}
+                          className={`rounded-[10px] border px-3.5 py-3 text-xs ${isUngrouped
+                            ? 'border-accent-terracotta-border bg-accent-terracotta-soft/50'
+                            : entry.isOverdue
+                              ? 'border-status-overdue-border bg-surface-white'
+                              : 'border-border-sand bg-surface-white'
+                            }`}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0 flex-1 break-words">

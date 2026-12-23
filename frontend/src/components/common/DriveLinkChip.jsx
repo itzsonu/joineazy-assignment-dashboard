@@ -2,20 +2,32 @@ import { ExternalLink, Link2Off } from 'lucide-react'
 import { GoogleDriveIcon, OneDriveIcon } from '@/assets/icons'
 import {
   formatDriveLinkCount,
+  getAssignmentResourceLinks,
   getResourceProvider,
 } from '@/utils/assignmentUtils'
 
 /**
- * Canonical Google Drive count chip (v2.0 §1.3).
- * Uses multicolor Drive triangle + "1 Drive link" / "2 Drive links".
+ * Canonical resource link count chip.
+ * Supports passing `assignment` (counts OneDrive/SharePoint + Google Drive links)
+ * or legacy numeric `count`.
  */
-export function DriveLinkPill({ count, className = '' }) {
+export function DriveLinkPill({ count, assignment = null, className = '' }) {
+  const resources = assignment ? getAssignmentResourceLinks(assignment) : null
+  const finalCount = resources ? resources.length : Number(count ?? 0)
+  const hasOneDrive = resources
+    ? resources.some((item) => item.provider === 'onedrive')
+    : false
+  const hasDrive = resources
+    ? resources.some((item) => item.provider !== 'onedrive')
+    : true
+  const Icon = hasOneDrive && !hasDrive ? OneDriveIcon : GoogleDriveIcon
+
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border border-border-sand bg-canvas-ivory px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-text-umber ${className}`}
     >
-      <GoogleDriveIcon className="h-3.5 w-3.5 shrink-0" />
-      {formatDriveLinkCount(count)}
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+      {formatDriveLinkCount(finalCount, { hasOneDrive, hasDrive })}
     </span>
   )
 }

@@ -1,10 +1,14 @@
 import { SEEDED_ASSIGNMENTS } from '@/data/assignments'
+import { SEEDED_GROUP_ASSIGNMENTS } from '@/data/groups'
 import { STORAGE_KEYS } from '@/utils/constants'
+
+const CURRENT_SEED_VERSION = '2'
 
 const SEEDED_DUE_OFFSETS = Object.freeze({
   'SE-310': -6,
   'CS-405': -1,
   'CS-401': 4,
+  'CS-401-GRP': 6,
   'SE-302': 8,
   'CS-412': 16,
 })
@@ -26,10 +30,31 @@ function relativeSeedDate(offset, baseDate = new Date()) {
 
 function cloneSeededAssignments() {
   const baseDate = new Date()
-  return SEEDED_ASSIGNMENTS.map((assignment) => normalizeAssignment({
-    ...assignment,
-    dueDate: relativeSeedDate(SEEDED_DUE_OFFSETS[assignment.id] ?? 7, baseDate),
-  }))
+  return [...SEEDED_ASSIGNMENTS, ...SEEDED_GROUP_ASSIGNMENTS].map((assignment) =>
+    normalizeAssignment({
+      ...assignment,
+      dueDate: relativeSeedDate(SEEDED_DUE_OFFSETS[assignment.id] ?? 7, baseDate),
+    }),
+  )
+}
+
+function appendMissingGroupSeeds(existingList) {
+  const existingIds = new Set(existingList.map((item) => item.id))
+  const baseDate = new Date()
+  let added = false
+  const next = [...existingList]
+  for (const seed of SEEDED_GROUP_ASSIGNMENTS) {
+    if (!existingIds.has(seed.id)) {
+      next.push(
+        normalizeAssignment({
+          ...seed,
+          dueDate: relativeSeedDate(SEEDED_DUE_OFFSETS[seed.id] ?? 6, baseDate),
+        }),
+      )
+      added = true
+    }
+  }
+  return { list: next, added }
 }
 
 export function normalizeAssignment(record) {
@@ -71,7 +96,7 @@ export function loadAssignmentsList() {
     if (!raw) {
       const freshSeeds = cloneSeededAssignments()
       window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(freshSeeds))
-      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '1')
+      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, CURRENT_SEED_VERSION)
       return freshSeeds
     }
 
@@ -80,7 +105,7 @@ export function loadAssignmentsList() {
       window.localStorage.removeItem(STORAGE_KEYS.ASSIGNMENTS)
       const freshSeeds = cloneSeededAssignments()
       window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(freshSeeds))
-      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '1')
+      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, CURRENT_SEED_VERSION)
       return freshSeeds
     }
 
@@ -93,9 +118,10 @@ export function loadAssignmentsList() {
         Array.isArray(item.assignedStudentIds),
     ).map((item) => normalizeAssignment(item))
 
-    if (window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION) !== '1') {
+    const storedVersion = window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION)
+    if (storedVersion !== CURRENT_SEED_VERSION) {
       const baseDate = new Date()
-      const migratedAssignments = normalized.map((item) => {
+      let migratedAssignments = normalized.map((item) => {
         if (
           SEEDED_DUE_OFFSETS[item.id] !== undefined &&
           item.dueDate === ORIGINAL_SEED_DATES[item.id]
@@ -108,7 +134,12 @@ export function loadAssignmentsList() {
         }
         return item
       })
-      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '1')
+      const withGroupSeeds = appendMissingGroupSeeds(migratedAssignments)
+      if (withGroupSeeds.added) {
+        migratedAssignments = withGroupSeeds.list
+        migrated = true
+      }
+      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, CURRENT_SEED_VERSION)
       if (migrated) {
         window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(migratedAssignments))
       }
@@ -120,7 +151,7 @@ export function loadAssignmentsList() {
     const freshSeeds = cloneSeededAssignments()
     try {
       window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(freshSeeds))
-      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '1')
+      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, CURRENT_SEED_VERSION)
     } catch {
       // Ignore storage quota/privacy-mode errors gracefully.
     }

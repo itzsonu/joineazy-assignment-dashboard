@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Calendar, ExternalLink } from 'lucide-react'
-import { GoogleDriveIcon } from '@/assets/icons'
+import { GoogleDriveIcon, OneDriveIcon } from '@/assets/icons'
 import { DriveLinkPill, StatusBadge } from '@/components/common'
 import {
   formatDueDate,
   formatTimestamp,
   getRelativeDeadline,
   isValidGoogleDriveUrl,
+  isValidOneDriveUrl,
 } from '@/utils/assignmentUtils'
 import {
   ASSIGNMENT_STATUS,
@@ -21,6 +22,7 @@ export function AssignmentRowCard({ assignment }) {
   const isOverdue = assignment.status === ASSIGNMENT_STATUS.OVERDUE
   const relativeText = getRelativeDeadline(assignment.dueDate, assignment.status)
   const driveLinks = Array.isArray(assignment.driveLinks) ? assignment.driveLinks : []
+  const hasOneDrive = isValidOneDriveUrl(assignment.oneDriveLink)
 
   return (
     <div
@@ -89,6 +91,18 @@ export function AssignmentRowCard({ assignment }) {
         </div>
 
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
+          {hasOneDrive && (
+            <a
+              href={assignment.oneDriveLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] font-medium text-text-umber hover:border-brand-pine/50 hover:text-brand-pine"
+            >
+              <OneDriveIcon className="h-3 w-3 shrink-0" />
+              OneDrive
+              <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            </a>
+          )}
           {driveLinks.length > 0 ? (
             driveLinks.map((link, index) => {
               const isDemo =
@@ -116,9 +130,9 @@ export function AssignmentRowCard({ assignment }) {
                 </a>
               )
             })
-          ) : (
-            <DriveLinkPill count={0} />
-          )}
+          ) : !hasOneDrive ? (
+            <DriveLinkPill assignment={assignment} />
+          ) : null}
         </div>
 
         <StatusBadge status={assignment.status} className="hidden lg:inline-flex" />

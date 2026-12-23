@@ -105,7 +105,7 @@ export function AdminDashboardPage() {
     getAssignmentsForAdmin,
     createAssignment,
   } = useAssignments()
-  const { getCoursesForProfessor, createCourse } = useCourses()
+  const { courses, getCoursesForProfessor, createCourse } = useCourses()
   const { groups } = useGroups()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
@@ -120,8 +120,8 @@ export function AdminDashboardPage() {
 
   // Strictly scoped to the logged-in admin's own created assignments.
   const adminAssignments = useMemo(
-    () => getAssignmentsForAdmin(currentUser?.id, groups),
-    [getAssignmentsForAdmin, currentUser?.id, groups],
+    () => getAssignmentsForAdmin(currentUser?.id, groups, courses),
+    [getAssignmentsForAdmin, currentUser?.id, groups, courses],
   )
 
   const stats = useMemo(
@@ -132,8 +132,9 @@ export function AdminDashboardPage() {
         usersById,
         Date.now(),
         groups,
+        courses,
       ),
-    [adminAssignments, submissionsByKey, usersById, groups],
+    [adminAssignments, submissionsByKey, usersById, groups, courses],
   )
 
   const sortedForChart = useMemo(
@@ -415,7 +416,9 @@ export function AdminDashboardPage() {
                     <div className="font-tabular text-xs font-semibold text-text-ink sm:text-right">
                       {assignment.completionPercentage}%{' '}
                       <span className="font-normal text-text-ash">
-                        ({assignment.submittedCount}/{assignment.assignedCount})
+                        {assignment.submissionType === 'group'
+                          ? `(${assignment.submissionUnitSubmitted}/${assignment.submissionUnitTotal} units)`
+                          : `(${assignment.submittedCount}/${assignment.assignedCount})`}
                       </span>
                     </div>
 

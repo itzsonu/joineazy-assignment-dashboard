@@ -58,6 +58,9 @@ const usersById = Object.fromEntries(SEEDED_USERS.map((u) => [u.id, u]))
 const assignDataLoaded = await loadModuleWithAliases('src/data/assignments.js')
 const { SEEDED_ASSIGNMENTS } = assignDataLoaded.mod
 
+const groupDataLoaded = await loadModuleWithAliases('src/data/groups.js')
+const { SEEDED_GROUPS, SEEDED_GROUP_ASSIGNMENTS, SEEDED_GROUP_SUBMISSIONS } = groupDataLoaded.mod
+
 const authSvcLoaded = await loadModuleWithAliases('src/services/authService.js', {
   '@/data/users': usersLoaded.url,
   '@/utils/constants': constantsUrl,
@@ -77,12 +80,14 @@ const adminUtils = adminUtilsLoaded.mod
 
 const assignSvcLoaded = await loadModuleWithAliases('src/services/assignmentService.js', {
   '@/data/assignments': assignDataLoaded.url,
+  '@/data/groups': groupDataLoaded.url,
   '@/utils/constants': constantsUrl,
 })
 const assignSvc = assignSvcLoaded.mod
 
 const subSvcLoaded = await loadModuleWithAliases('src/services/submissionService.js', {
   '@/data/assignments': assignDataLoaded.url,
+  '@/data/groups': groupDataLoaded.url,
   '@/utils/constants': constantsUrl,
 })
 const subSvc = subSvcLoaded.mod
@@ -98,6 +103,7 @@ const courseSvcLoaded = await loadModuleWithAliases('src/services/courseService.
 const courseSvc = courseSvcLoaded.mod
 
 const groupSvcLoaded = await loadModuleWithAliases('src/services/groupService.js', {
+  '@/data/groups': groupDataLoaded.url,
   '@/utils/constants': constantsUrl,
 })
 const groupSvc = groupSvcLoaded.mod
@@ -496,8 +502,8 @@ describe('Deadline, Seed, Normalization & Reset Behaviour', () => {
 
   it('creates stable relative seed dates and preserves refresh data', () => {
     let seeds = assignSvc.loadAssignmentsList()
-    assert.equal(seeds.length, 5)
-    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
+    assert.equal(seeds.length, 6)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '2')
     const firstDueDates = seeds.map((a) => a.dueDate)
     seeds = assignSvc.loadAssignmentsList()
     assert.deepEqual(seeds.map((a) => a.dueDate), firstDueDates)
@@ -544,14 +550,14 @@ describe('Deadline, Seed, Normalization & Reset Behaviour', () => {
     assert.notEqual(cs401.dueDate, '2026-12-24T23:59:00+05:30')
     assert.equal(cs405.dueDate, editedDue)
     assert.equal(custom.dueDate, userDue)
-    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '2')
   })
 
   it('recovers from corrupted assignments JSON by persisting fresh relative seeds', () => {
     window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, '{not-valid-json')
     const recovered = assignSvc.loadAssignmentsList()
-    assert.equal(recovered.length, 5)
-    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
+    assert.equal(recovered.length, 6)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '2')
     const secondLoad = assignSvc.loadAssignmentsList()
     assert.deepEqual(secondLoad.map((a) => a.dueDate), recovered.map((a) => a.dueDate))
   })
@@ -854,8 +860,13 @@ describe('Professor Course-Specific Assignment Management', () => {
       .resolveAdminAssignments(assignSvc.loadAssignmentsList(), subs, 'AD-02', usersById, REF_NOW)
       .filter((a) => a.courseId === cs401.id)
 
-    assert.equal(ad1Cs401.length, 1)
-    assert.equal(ad1Cs401[0].submissionType, 'group')
+    const ad1Cs401Edited = ad1Cs401.find((a) => a.id === 'CS-401')
+
+    assert.equal(ad1Cs401.length, 2)
+    assert.ok(ad1Cs401Edited)
+    assert.equal(ad1Cs401Edited.title, 'CS-401 Edited')
+    assert.equal(ad1Cs401Edited.submissionType, 'group')
+    assert.ok(ad1Cs401.some((a) => a.id === 'CS-401-GRP'))
     assert.equal(ad2Cs401.length, 0)
     assert.equal(subSvc.loadSubmissionsMap()[key].submissionId, subs[key].submissionId)
   })
@@ -1219,7 +1230,8 @@ describe('Professor Submission Monitoring', () => {
       true,
     )
 
-    // Bug 2: resolveAdminAssignments and computeAdminDashboardStats must match 1/3 (33%) identically!
+    // Bug 2 + Priority 2/3: separate ACTUAL student counts (5 total, 3 submitted)
+    // from GROUP submission units (3 total, 1 submitted = 33%).
     const resolved = adminUtils.resolveAdminAssignments(
       [{ ...assignment, instructorId: 'AD-01' }],
       submissionsByKey,
@@ -1228,8 +1240,10 @@ describe('Professor Submission Monitoring', () => {
       new Date('2026-12-23T14:00:00+05:30').getTime(),
       groups,
     )
-    assert.equal(resolved[0].submittedCount, 1)
-    assert.equal(resolved[0].assignedCount, 3)
+    assert.equal(resolved[0].assignedCount, 5)
+    assert.equal(resolved[0].submittedCount, 3)
+    assert.equal(resolved[0].submissionUnitSubmitted, 1)
+    assert.equal(resolved[0].submissionUnitTotal, 3)
     assert.equal(resolved[0].completionPercentage, 33)
 
     const dashStats = adminUtils.computeAdminDashboardStats(
@@ -1239,8 +1253,10 @@ describe('Professor Submission Monitoring', () => {
       new Date('2026-12-23T14:00:00+05:30').getTime(),
       groups,
     )
-    assert.equal(dashStats.submitted, 1)
-    assert.equal(dashStats.totalSlots, 3)
+    assert.equal(dashStats.totalSlots, 5)
+    assert.equal(dashStats.submitted, 3)
+    assert.equal(dashStats.groupUnitsSubmitted, 1)
+    assert.equal(dashStats.groupUnitsTotal, 3)
   })
 
   it('handles empty Individual/Group assignments without division-by-zero and respects Professor ownership', () => {
@@ -1392,5 +1408,103 @@ describe('Round 2 Critical Bug Fix Regressions (Bugs 1–8)', () => {
     )
     assert.equal(emptyCourseMon.total, 0)
     assert.equal(emptyCourseMon.percentage, 0)
+  })
+})
+
+describe('Critical Bug Fix Phase 2 Regressions (Priorities 1–5)', () => {
+  it('shows newly enrolled students existing course assignments and hides unenrolled courses (Priority 1)', () => {
+    const assignments = [
+      { id: 'A1', courseId: 'course-cs-401', courseCode: 'CS-401', title: 'CS401 Lab', instructorId: 'AD-01', dueDate: '2027-01-10T23:59:00Z', assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
+      { id: 'A2', courseId: 'course-se-310', courseCode: 'SE-310', title: 'SE310 Lab', instructorId: 'AD-02', dueDate: '2027-01-12T23:59:00Z', assignedStudentIds: ['ST-2026-01'], driveLinks: [] },
+    ]
+    const courses = [
+      { id: 'course-cs-401', code: 'CS-401', enrolledStudentIds: ['ST-2026-01', 'ST-2026-06'] },
+      { id: 'course-se-310', code: 'SE-310', enrolledStudentIds: ['ST-2026-01'] },
+    ]
+    const visibleToNewStudent = assignUtils.resolveStudentAssignments(
+      assignments,
+      {},
+      'ST-2026-06',
+      usersById,
+      REF_NOW,
+      [],
+      courses,
+    )
+    assert.deepEqual(visibleToNewStudent.map((a) => a.id), ['A1'])
+  })
+
+  it('keeps actual student count = 5, groups = 1, ungrouped = 3 for 5 students with 1 group of 2 (Priorities 2 & 3)', () => {
+    const assignment = {
+      id: 'P2-GRP',
+      courseId: 'course-cs-401',
+      courseCode: 'CS-401',
+      instructorId: 'AD-01',
+      dueDate: '2027-01-20T23:59:00Z',
+      submissionType: 'group',
+      assignedStudentIds: ['ST-2026-01', 'ST-2026-02', 'ST-2026-03', 'ST-2026-04', 'ST-2026-05'],
+    }
+    const groups = [
+      { id: 'g-two', courseId: 'course-cs-401', name: 'Duo', leaderId: 'ST-2026-01', memberIds: ['ST-2026-01', 'ST-2026-02'] },
+    ]
+    const subs = {
+      'P2-GRP::group::g-two': {
+        submissionId: 'SUB-DUO',
+        assignmentId: 'P2-GRP',
+        groupId: 'g-two',
+        submittedBy: 'ST-2026-01',
+        submittedAt: '2026-12-23T12:00:00Z',
+        isLate: false,
+      },
+    }
+    const [resolved] = adminUtils.resolveAdminAssignments([assignment], subs, 'AD-01', usersById, REF_NOW, groups)
+    assert.equal(resolved.assignedCount, 5)
+    assert.equal(resolved.groupCount, 1)
+    assert.equal(resolved.ungroupedCount, 3)
+    assert.equal(resolved.submittedCount, 2)
+    assert.equal(resolved.pendingCount, 3)
+    assert.equal(resolved.submissionUnitSubmitted, 1)
+    assert.equal(resolved.submissionUnitTotal, 4)
+    assert.equal(resolved.completionPercentage, 25)
+
+    // Tracking rows match counts 1:1 (2 Submitted, 3 Pending, 5 total).
+    const rows = adminUtils.buildAssignmentTrackingRows(assignment, usersById, subs, REF_NOW, groups)
+    assert.equal(rows.length, 5)
+    assert.equal(rows.filter((r) => r.status === ASSIGNMENT_STATUS.SUBMITTED).length, 2)
+    assert.equal(rows.filter((r) => r.status === ASSIGNMENT_STATUS.PENDING).length, 3)
+  })
+
+  it('counts OneDrive/SharePoint and Google Drive links together accurately (Priority 4)', () => {
+    const oneDriveOnly = {
+      id: 'OD-ONLY',
+      oneDriveLink: 'https://1drv.ms/u/s!DemoLink',
+      driveLinks: [],
+    }
+    const mixed = {
+      id: 'MIX-LINKS',
+      oneDriveLink: 'https://uni.sharepoint.com/:b:/s/course/doc',
+      driveLinks: [{ label: 'Spec.pdf', url: 'https://docs.google.com/document/d/1AbCdEfGh/edit' }],
+    }
+    assert.equal(assignUtils.countAssignmentResources(oneDriveOnly), 1)
+    assert.equal(assignUtils.formatDriveLinkCount(1, { hasOneDrive: true, hasDrive: false }), '1 OneDrive link')
+    assert.equal(assignUtils.countAssignmentResources(mixed), 2)
+    assert.equal(assignUtils.formatDriveLinkCount(2, { hasOneDrive: true, hasDrive: true }), '2 resource links')
+  })
+
+  it('seeds a consistent fresh-install Group assignment, leader/member group, OneDrive link, and ack without duplicating on refresh (Priority 5)', () => {
+    const assignmentsFirst = assignSvc.loadAssignmentsList()
+    const groupsFirst = groupSvc.loadGroupsList()
+    const subsFirst = subSvc.loadSubmissionsMap()
+
+    assert.equal(assignmentsFirst.some((a) => a.id === 'CS-401-GRP' && a.submissionType === 'group'), true)
+    assert.equal(assignUtils.isValidOneDriveUrl(SEEDED_GROUP_ASSIGNMENTS[0].oneDriveLink), true)
+    assert.equal(groupsFirst.length, SEEDED_GROUPS.length)
+    assert.equal(groupsFirst[0].memberIds.length, 2)
+    assert.ok(subsFirst[Object.keys(SEEDED_GROUP_SUBMISSIONS)[0]])
+
+    // Refresh loads must not duplicate assignments or groups.
+    const assignmentsSecond = assignSvc.loadAssignmentsList()
+    const groupsSecond = groupSvc.loadGroupsList()
+    assert.equal(assignmentsSecond.length, assignmentsFirst.length)
+    assert.equal(groupsSecond.length, groupsFirst.length)
   })
 })

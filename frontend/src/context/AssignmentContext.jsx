@@ -69,9 +69,33 @@ export function AssignmentProvider({ children }) {
     setAssignments(migratedAssignments)
   }, [])
 
-  // --- Student selectors (strictly scoped to assigned studentId; groups optional) ---
+  // Keep existing course assignments synced when a student is enrolled/unenrolled
+  // (never modifies submission records).
+  const syncCourseEnrollment = useCallback((courseId, enrolledStudentIds) => {
+    if (!courseId || !Array.isArray(enrolledStudentIds)) return
+    const uniqueEnrolled = [...new Set(enrolledStudentIds)]
+    setAssignments((prev) => {
+      let changed = false
+      const next = prev.map((assignment) => {
+        if (assignment.courseId !== courseId) return assignment
+        const prevIds = assignment.assignedStudentIds ?? []
+        if (
+          prevIds.length === uniqueEnrolled.length &&
+          prevIds.every((id) => uniqueEnrolled.includes(id))
+        ) {
+          return assignment
+        }
+        changed = true
+        return { ...assignment, assignedStudentIds: uniqueEnrolled }
+      })
+      if (changed) saveAssignmentsList(next)
+      return changed ? next : prev
+    })
+  }, [])
+
+  // --- Student selectors (course-enrolment aware; groups optional) ---
   const getAssignmentsForStudent = useCallback(
-    (studentId, groups = []) =>
+    (studentId, groups = [], courses = []) =>
       resolveStudentAssignments(
         assignments,
         submissionsByKey,
@@ -79,12 +103,13 @@ export function AssignmentProvider({ children }) {
         usersById,
         Date.now(),
         groups,
+        courses,
       ),
     [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForStudent = useCallback(
-    (assignmentId, studentId, groups = []) => {
+    (assignmentId, studentId, groups = [], courses = []) => {
       const list = resolveStudentAssignments(
         assignments,
         submissionsByKey,
@@ -92,15 +117,16 @@ export function AssignmentProvider({ children }) {
         usersById,
         Date.now(),
         groups,
+        courses,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },
     [assignments, submissionsByKey, usersById],
   )
 
-  // --- Admin selectors (strictly scoped to creator instructorId; groups optional) ---
+  // --- Admin selectors (strictly scoped to creator instructorId) ---
   const getAssignmentsForAdmin = useCallback(
-    (adminId, groups = []) =>
+    (adminId, groups = [], courses = []) =>
       resolveAdminAssignments(
         assignments,
         submissionsByKey,
@@ -108,12 +134,13 @@ export function AssignmentProvider({ children }) {
         usersById,
         Date.now(),
         groups,
+        courses,
       ),
     [assignments, submissionsByKey, usersById],
   )
 
   const getAssignmentByIdForAdmin = useCallback(
-    (assignmentId, adminId, groups = []) => {
+    (assignmentId, adminId, groups = [], courses = []) => {
       const list = resolveAdminAssignments(
         assignments,
         submissionsByKey,
@@ -121,6 +148,7 @@ export function AssignmentProvider({ children }) {
         usersById,
         Date.now(),
         groups,
+        courses,
       )
       return list.find((item) => item.id === assignmentId) ?? null
     },
@@ -352,6 +380,7 @@ export function AssignmentProvider({ children }) {
       usersById,
       students,
       attachCourseIds,
+      syncCourseEnrollment,
       getAssignmentsForStudent,
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,
@@ -369,6 +398,7 @@ export function AssignmentProvider({ children }) {
       usersById,
       students,
       attachCourseIds,
+      syncCourseEnrollment,
       getAssignmentsForStudent,
       getAssignmentByIdForStudent,
       getAssignmentsForAdmin,

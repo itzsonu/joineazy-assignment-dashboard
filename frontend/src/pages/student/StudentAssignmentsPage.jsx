@@ -4,7 +4,7 @@ import {
   AssignmentRowCard,
   StudentEmptyState,
 } from '@/components/student'
-import { useAssignments, useAuth, useGroups } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups } from '@/hooks'
 import {
   computeProgressStats,
   filterAndSortAssignments,
@@ -14,6 +14,7 @@ import { ASSIGNMENT_STATUS, SORT_OPTIONS } from '@/utils/constants'
 export function StudentAssignmentsPage() {
   const { currentUser } = useAuth()
   const { getAssignmentsForStudent } = useAssignments()
+  const { courses } = useCourses()
   const { groups } = useGroups()
 
   const [query, setQuery] = useState('')
@@ -21,8 +22,8 @@ export function StudentAssignmentsPage() {
   const [sortBy, setSortBy] = useState(SORT_OPTIONS.DUE_ASC)
 
   const studentAssignments = useMemo(
-    () => getAssignmentsForStudent(currentUser?.id, groups),
-    [getAssignmentsForStudent, currentUser?.id, groups],
+    () => getAssignmentsForStudent(currentUser?.id, groups, courses),
+    [getAssignmentsForStudent, currentUser?.id, groups, courses],
   )
 
   const stats = useMemo(

@@ -24,7 +24,7 @@ import {
 export function StudentOverviewPage() {
   const { currentUser } = useAuth()
   const { getAssignmentsForStudent } = useAssignments()
-  const { getCoursesForStudent } = useCourses()
+  const { courses, getCoursesForStudent } = useCourses()
   const { groups } = useGroups()
 
   const enrolledCourses = useMemo(
@@ -33,8 +33,8 @@ export function StudentOverviewPage() {
   )
 
   const studentAssignments = useMemo(
-    () => getAssignmentsForStudent(currentUser?.id, groups),
-    [getAssignmentsForStudent, currentUser?.id, groups],
+    () => getAssignmentsForStudent(currentUser?.id, groups, courses),
+    [getAssignmentsForStudent, currentUser?.id, groups, courses],
   )
 
   const stats = useMemo(
@@ -403,7 +403,7 @@ export function StudentOverviewPage() {
                               )}
                               )
                             </span>
-                            <DriveLinkPill count={assignment.driveLinks.length} />
+                            <DriveLinkPill assignment={assignment} />
                           </div>
                         </div>
 

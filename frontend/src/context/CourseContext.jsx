@@ -12,7 +12,8 @@ import { STORAGE_KEYS } from '@/utils/constants'
 import { CourseContext } from './courseContextValue.js'
 
 export function CourseProvider({ children }) {
-  const { assignments, usersById, attachCourseIds } = useAssignments()
+  const { assignments, usersById, attachCourseIds, syncCourseEnrollment } =
+    useAssignments()
   const [courses, setCourses] = useState(() => {
     const existing = loadCoursesList()
     const result = migrateCoursesFromAssignments(existing, assignments)
@@ -171,9 +172,10 @@ export function CourseProvider({ children }) {
       )
       saveCoursesList(nextCourses)
       setCourses(nextCourses)
+      syncCourseEnrollment(courseId, updated.enrolledStudentIds)
       return { ok: true, course: updated }
     },
-    [courses, usersById],
+    [courses, usersById, syncCourseEnrollment],
   )
 
   const unenrollStudent = useCallback(
@@ -199,9 +201,10 @@ export function CourseProvider({ children }) {
       )
       saveCoursesList(nextCourses)
       setCourses(nextCourses)
+      syncCourseEnrollment(courseId, updated.enrolledStudentIds)
       return { ok: true, course: updated }
     },
-    [courses],
+    [courses, syncCourseEnrollment],
   )
 
   const value = useMemo(

@@ -23,7 +23,7 @@ import {
   SubmissionFlowModal,
   SubmissionReceiptModal,
 } from '@/components/student'
-import { useAssignments, useAuth, useGroups, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useToast } from '@/hooks'
 import {
   formatDueDateTime,
   formatTimestamp,
@@ -49,6 +49,7 @@ export function StudentAssignmentDetailPage() {
     confirmSubmission,
     confirmGroupSubmission,
   } = useAssignments()
+  const { courses } = useCourses()
   const { groups, getMyGroupInCourse } = useGroups()
   const { showToast } = useToast()
 
@@ -58,8 +59,8 @@ export function StudentAssignmentDetailPage() {
   const [isGroupSubmitting, setIsGroupSubmitting] = useState(false)
 
   const assignment = useMemo(
-    () => getAssignmentByIdForStudent(assignmentId, currentUser?.id, groups),
-    [getAssignmentByIdForStudent, assignmentId, currentUser?.id, groups],
+    () => getAssignmentByIdForStudent(assignmentId, currentUser?.id, groups, courses),
+    [getAssignmentByIdForStudent, assignmentId, currentUser?.id, groups, courses],
   )
 
   if (!assignment) {

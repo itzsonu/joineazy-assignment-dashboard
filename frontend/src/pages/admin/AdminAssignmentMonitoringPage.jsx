@@ -20,7 +20,7 @@ import {
   StatusBadge,
 } from '@/components/common'
 import { SubmissionReceiptModal } from '@/components/student'
-import { useAssignments, useAuth, useGroups, useNotifications, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useNotifications, useToast } from '@/hooks'
 import {
   buildAssignmentTrackingRows,
   exportTrackingCsv,
@@ -38,6 +38,7 @@ export function AdminAssignmentMonitoringPage() {
     getAssignmentByIdForAdmin,
     updateAssignment,
   } = useAssignments()
+  const { courses } = useCourses()
   const { groups } = useGroups()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
@@ -49,8 +50,8 @@ export function AdminAssignmentMonitoringPage() {
 
   // Strict creator isolation: returns null if assignment belongs to another admin.
   const assignment = useMemo(
-    () => getAssignmentByIdForAdmin(assignmentId, currentUser?.id, groups),
-    [getAssignmentByIdForAdmin, assignmentId, currentUser?.id, groups],
+    () => getAssignmentByIdForAdmin(assignmentId, currentUser?.id, groups, courses),
+    [getAssignmentByIdForAdmin, assignmentId, currentUser?.id, groups, courses],
   )
 
   const allRows = useMemo(
@@ -61,8 +62,9 @@ export function AdminAssignmentMonitoringPage() {
         submissionsByKey,
         Date.now(),
         groups,
+        courses,
       ),
-    [assignment, usersById, submissionsByKey, groups],
+    [assignment, usersById, submissionsByKey, groups, courses],
   )
 
   const visibleRows = useMemo(() => {
@@ -96,23 +98,29 @@ export function AdminAssignmentMonitoringPage() {
     )
   }
 
-  // Always keep zero-count pills visible (v2.0 §3 errata #14).
+  // Always derive tab counts directly from `allRows` so counts match table rows 1:1.
+  const rowCounts = {
+    all: allRows.length,
+    submitted: allRows.filter((r) => r.status === ASSIGNMENT_STATUS.SUBMITTED).length,
+    pending: allRows.filter((r) => r.status === ASSIGNMENT_STATUS.PENDING).length,
+    overdue: allRows.filter((r) => r.status === ASSIGNMENT_STATUS.OVERDUE).length,
+  }
   const filterPills = [
-    { key: 'All', label: 'All', count: assignment.assignedCount },
+    { key: 'All', label: 'All', count: rowCounts.all },
     {
       key: ASSIGNMENT_STATUS.SUBMITTED,
       label: 'Submitted',
-      count: assignment.submittedCount,
+      count: rowCounts.submitted,
     },
     {
       key: ASSIGNMENT_STATUS.PENDING,
       label: 'Pending',
-      count: assignment.pendingCount,
+      count: rowCounts.pending,
     },
     {
       key: ASSIGNMENT_STATUS.OVERDUE,
       label: 'Overdue',
-      count: assignment.overdueCount,
+      count: rowCounts.overdue,
     },
   ]
 
@@ -256,7 +264,9 @@ export function AdminAssignmentMonitoringPage() {
               Class Completion
             </p>
             <p className="font-tabular text-xs text-text-umber">
-              {assignment.submittedCount} of {assignment.assignedCount} submitted
+              {assignment.submissionType === 'group'
+                ? `${assignment.submissionUnitSubmitted}/${assignment.submissionUnitTotal} units (${assignment.groupCount} ${assignment.groupCount === 1 ? 'group' : 'groups'} · ${assignment.ungroupedCount} ungrouped)`
+                : `${assignment.submittedCount} of ${assignment.assignedCount} submitted`}
             </p>
           </div>
         </div>
@@ -285,7 +295,7 @@ export function AdminAssignmentMonitoringPage() {
           </span>
         </div>
 
-        <DriveLinkPill count={assignment.driveLinks.length} />
+        <DriveLinkPill assignment={assignment} />
       </section>
 
       {/* Empty Submissions Notice (still displays assigned roster below) */}

@@ -91,6 +91,27 @@ export function findStudentEffectiveSubmission(
   }
 }
 
+/**
+ * Returns the effective student list for an assignment.
+ * When `courses` contains a matching courseId, course enrolment is authoritative
+ * so newly enrolled students immediately see existing course assignments and
+ * unenrolled students never see assignments from courses they are not enrolled in.
+ */
+export function getEffectiveAssignedStudentIds(assignment, courses = []) {
+  if (!assignment) return []
+  const baseIds = Array.isArray(assignment.assignedStudentIds)
+    ? [...new Set(assignment.assignedStudentIds)]
+    : []
+  if (!assignment.courseId || !Array.isArray(courses) || courses.length === 0) {
+    return baseIds
+  }
+  const matchedCourse = courses.find((course) => course?.id === assignment.courseId)
+  if (!matchedCourse || !Array.isArray(matchedCourse.enrolledStudentIds)) {
+    return baseIds
+  }
+  return [...new Set(matchedCourse.enrolledStudentIds)]
+}
+
 export function resolveStudentAssignments(
   assignments,
   submissionsByKey,
@@ -98,11 +119,14 @@ export function resolveStudentAssignments(
   usersById,
   nowMs = Date.now(),
   groups = [],
+  courses = [],
 ) {
   if (!studentId) return []
 
   return assignments
-    .filter((assignment) => assignment.assignedStudentIds.includes(studentId))
+    .filter((assignment) =>
+      getEffectiveAssignedStudentIds(assignment, courses).includes(studentId),
+    )
     .map((assignment) => {
       const { group, submission } = findStudentEffectiveSubmission(
         assignment,
@@ -219,7 +243,41 @@ export function getRelativeDeadline(isoString, status, nowMs = Date.now()) {
   return `${diffDays} days left`
 }
 
-export function formatDriveLinkCount(count) {
+export function getAssignmentResourceLinks(assignment) {
+  const list = []
+  if (isValidOneDriveUrl(assignment?.oneDriveLink)) {
+    list.push({
+      id: `onedrive-${assignment.id ?? 'asgn'}`,
+      label: 'OneDrive Resource',
+      url: assignment.oneDriveLink.trim(),
+      provider: 'onedrive',
+      isDemoPlaceholder: false,
+    })
+  }
+  const driveLinks = Array.isArray(assignment?.driveLinks) ? assignment.driveLinks : []
+  for (let i = 0; i < driveLinks.length; i += 1) {
+    const link = driveLinks[i]
+    if (!link) continue
+    list.push({
+      ...link,
+      id: link.id ?? `link-${assignment?.id ?? 'asgn'}-${i}`,
+      provider: link.isDemoPlaceholder ? null : getResourceProvider(link.url),
+    })
+  }
+  return list
+}
+
+export function countAssignmentResources(assignment) {
+  return getAssignmentResourceLinks(assignment).length
+}
+
+export function formatDriveLinkCount(count, { hasOneDrive = false, hasDrive = true } = {}) {
+  if (hasOneDrive && !hasDrive) {
+    return `${count} ${count === 1 ? 'OneDrive link' : 'OneDrive links'}`
+  }
+  if (hasOneDrive && hasDrive) {
+    return `${count} ${count === 1 ? 'resource link' : 'resource links'}`
+  }
   return `${count} ${count === 1 ? 'Drive link' : 'Drive links'}`
 }
 

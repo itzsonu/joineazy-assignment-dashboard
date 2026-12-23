@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { BellRing, Search, X } from 'lucide-react'
 import { AdminEmptyState } from '@/components/admin'
 import { Avatar } from '@/components/common'
-import { useAssignments, useAuth, useGroups, useNotifications, useToast } from '@/hooks'
+import { useAssignments, useAuth, useCourses, useGroups, useNotifications, useToast } from '@/hooks'
 import { computeStudentRosterStats } from '@/utils/adminUtils'
 
 /**
@@ -13,6 +13,7 @@ import { computeStudentRosterStats } from '@/utils/adminUtils'
 export function AdminStudentsPage() {
   const { currentUser } = useAuth()
   const { students, submissionsByKey, getAssignmentsForAdmin } = useAssignments()
+  const { courses } = useCourses()
   const { groups } = useGroups()
   const { sendNotifications } = useNotifications()
   const { showToast } = useToast()
@@ -21,8 +22,8 @@ export function AdminStudentsPage() {
   const [filterMode, setFilterMode] = useState('All') // 'All' | 'AtRisk' | 'Complete'
 
   const adminAssignments = useMemo(
-    () => getAssignmentsForAdmin(currentUser?.id, groups),
-    [getAssignmentsForAdmin, currentUser?.id, groups],
+    () => getAssignmentsForAdmin(currentUser?.id, groups, courses),
+    [getAssignmentsForAdmin, currentUser?.id, groups, courses],
   )
 
   const rosterStats = useMemo(
@@ -33,8 +34,9 @@ export function AdminStudentsPage() {
         submissionsByKey,
         Date.now(),
         groups,
+        courses,
       ),
-    [adminAssignments, students, submissionsByKey, groups],
+    [adminAssignments, students, submissionsByKey, groups, courses],
   )
 
   const averageCompletion = useMemo(() => {

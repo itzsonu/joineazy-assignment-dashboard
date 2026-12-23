@@ -50,7 +50,7 @@ import {
 export function StudentCourseAssignmentsPage() {
   const { courseId } = useParams()
   const { currentUser } = useAuth()
-  const { getCourseById } = useCourses()
+  const { courses, getCourseById } = useCourses()
   const {
     usersById,
     getAssignmentsForStudent,
@@ -88,14 +88,14 @@ export function StudentCourseAssignmentsPage() {
 
   const courseAssignments = useMemo(() => {
     if (!isEnrolled || !course) return []
-    return getAssignmentsForStudent(currentUser?.id, groups)
+    return getAssignmentsForStudent(currentUser?.id, groups, courses)
       .filter(
         (item) =>
           item.courseId === course.id ||
           (!item.courseId && item.courseCode === course.code),
       )
       .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-  }, [isEnrolled, course, getAssignmentsForStudent, currentUser?.id, groups])
+  }, [isEnrolled, course, getAssignmentsForStudent, currentUser?.id, groups, courses])
 
   const detailAssignment = useMemo(
     () =>

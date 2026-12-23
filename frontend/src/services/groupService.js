@@ -1,3 +1,4 @@
+import { SEEDED_GROUPS } from '@/data/groups'
 import { STORAGE_KEYS } from '@/utils/constants'
 
 function getLocalStorageSafe() {
@@ -39,22 +40,33 @@ export function normalizeGroup(record) {
   }
 }
 
+function cloneSeededGroups() {
+  return SEEDED_GROUPS.map(normalizeGroup).filter(Boolean)
+}
+
 export function loadGroupsList() {
   const storage = getLocalStorageSafe()
   try {
     const raw = storage?.getItem(STORAGE_KEYS.GROUPS)
-    if (!raw) return []
+    if (!raw) {
+      const seeded = cloneSeededGroups()
+      storage?.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(seeded))
+      return seeded
+    }
 
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) {
       storage?.removeItem(STORAGE_KEYS.GROUPS)
-      return []
+      const seeded = cloneSeededGroups()
+      storage?.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(seeded))
+      return seeded
     }
 
-    return parsed.map(normalizeGroup).filter(Boolean)
+    const normalized = parsed.map(normalizeGroup).filter(Boolean)
+    return normalized
   } catch {
     storage?.removeItem(STORAGE_KEYS.GROUPS)
-    return []
+    return cloneSeededGroups()
   }
 }
 

@@ -28,7 +28,7 @@ export function AdminAssignmentsPage() {
     updateAssignment,
     deleteAssignment,
   } = useAssignments()
-  const { getCoursesForProfessor } = useCourses()
+  const { courses, getCoursesForProfessor } = useCourses()
   const { groups } = useGroups()
   const { showToast } = useToast()
 
@@ -45,8 +45,8 @@ export function AdminAssignmentsPage() {
 
   // Strictly scoped to logged-in admin creator.
   const adminAssignments = useMemo(
-    () => getAssignmentsForAdmin(currentUser?.id, groups),
-    [getAssignmentsForAdmin, currentUser?.id, groups],
+    () => getAssignmentsForAdmin(currentUser?.id, groups, courses),
+    [getAssignmentsForAdmin, currentUser?.id, groups, courses],
   )
 
   const visibleAssignments = useMemo(() => {
@@ -331,10 +331,22 @@ export function AdminAssignmentsPage() {
                                 />
                               </div>
                               <span className="font-tabular text-xs font-medium whitespace-nowrap text-text-ink">
-                                {assignment.submittedCount}/{assignment.assignedCount}{' '}
-                                <span className="text-text-ash">
-                                  ({assignment.completionPercentage}%)
-                                </span>
+                                {assignment.submissionType === 'group' ? (
+                                  <>
+                                    {assignment.submissionUnitSubmitted}/
+                                    {assignment.submissionUnitTotal}{' '}
+                                    <span className="text-text-ash">
+                                      units ({assignment.completionPercentage}%)
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    {assignment.submittedCount}/{assignment.assignedCount}{' '}
+                                    <span className="text-text-ash">
+                                      ({assignment.completionPercentage}%)
+                                    </span>
+                                  </>
+                                )}
                               </span>
                             </div>
                           </td>
@@ -428,8 +440,9 @@ export function AdminAssignmentsPage() {
                           />
                         </div>
                         <span className="font-tabular shrink-0 text-xs font-semibold text-text-ink">
-                          {assignment.submittedCount}/{assignment.assignedCount} (
-                          {assignment.completionPercentage}%)
+                          {assignment.submissionType === 'group'
+                            ? `${assignment.submissionUnitSubmitted}/${assignment.submissionUnitTotal} units (${assignment.completionPercentage}%)`
+                            : `${assignment.submittedCount}/${assignment.assignedCount} (${assignment.completionPercentage}%)`}
                         </span>
                       </div>
 

@@ -55,7 +55,7 @@ function DeadlineStatusBadge({ dueDate }) {
 export function AdminCourseAssignmentsPage() {
   const { courseId } = useParams()
   const { currentUser } = useAuth()
-  const { getCourseById, enrollStudent, unenrollStudent } = useCourses()
+  const { courses, getCourseById, enrollStudent, unenrollStudent } = useCourses()
   const {
     students,
     usersById,
@@ -81,14 +81,14 @@ export function AdminCourseAssignmentsPage() {
 
   const courseAssignments = useMemo(() => {
     if (!isOwner || !course) return []
-    return getAssignmentsForAdmin(currentUser?.id)
+    return getAssignmentsForAdmin(currentUser?.id, groups, courses)
       .filter(
         (item) =>
           item.courseId === course.id ||
           (!item.courseId && item.courseCode === course.code),
       )
       .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-  }, [isOwner, course, getAssignmentsForAdmin, currentUser?.id])
+  }, [isOwner, course, getAssignmentsForAdmin, currentUser?.id, groups, courses])
 
   const detailAssignment = useMemo(
     () =>
@@ -105,10 +105,11 @@ export function AdminCourseAssignmentsPage() {
         groups,
         usersById,
         submissionsByKey,
+        courses,
       })
     }
     return map
-  }, [courseAssignments, groups, usersById, submissionsByKey])
+  }, [courseAssignments, groups, usersById, submissionsByKey, courses])
 
   const monitorAssignment = useMemo(
     () =>
@@ -295,11 +296,10 @@ export function AdminCourseAssignmentsPage() {
             return (
               <article
                 key={assignment.id}
-                className={`je-card flex flex-col gap-4 p-5 transition-colors sm:flex-row sm:items-start sm:justify-between ${
-                  hasOverduePending
-                    ? 'border-status-overdue-border hover:border-status-overdue-dot/70'
-                    : 'hover:border-brand-pine/45'
-                }`}
+                className={`je-card flex flex-col gap-4 p-5 transition-colors sm:flex-row sm:items-start sm:justify-between ${hasOverduePending
+                  ? 'border-status-overdue-border hover:border-status-overdue-dot/70'
+                  : 'hover:border-brand-pine/45'
+                  }`}
               >
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -323,9 +323,8 @@ export function AdminCourseAssignmentsPage() {
 
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-text-ash">
                     <span
-                      className={`font-tabular inline-flex items-center gap-1.5 ${
-                        hasOverduePending ? 'font-semibold text-status-overdue-text' : ''
-                      }`}
+                      className={`font-tabular inline-flex items-center gap-1.5 ${hasOverduePending ? 'font-semibold text-status-overdue-text' : ''
+                        }`}
                     >
                       <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                       Due {formatDueDateTime(assignment.dueDate)}
@@ -355,7 +354,9 @@ export function AdminCourseAssignmentsPage() {
                         {unitLabel} submitted
                       </span>
                       <span className="font-tabular text-[11px] text-text-ash">
-                        {monitoring.pendingCount} pending · {monitoring.percentage}%
+                        {isGroup
+                          ? `${monitoring.studentTotal} students · ${monitoring.groupCount} ${monitoring.groupCount === 1 ? 'group' : 'groups'} · ${monitoring.ungroupedCount} ungrouped · ${monitoring.percentage}%`
+                          : `${monitoring.pendingCount} pending · ${monitoring.percentage}%`}
                       </span>
                     </div>
                     <div
@@ -367,13 +368,12 @@ export function AdminCourseAssignmentsPage() {
                       aria-label={`${assignment.title} submission progress`}
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          monitoring.percentage === 100 && monitoring.total > 0
-                            ? 'bg-status-submitted-dot'
-                            : hasOverduePending
-                              ? 'bg-accent-terracotta'
-                              : 'bg-brand-pine'
-                        }`}
+                        className={`h-full rounded-full transition-all duration-300 ${monitoring.percentage === 100 && monitoring.total > 0
+                          ? 'bg-status-submitted-dot'
+                          : hasOverduePending
+                            ? 'bg-accent-terracotta'
+                            : 'bg-brand-pine'
+                          }`}
                         style={{ width: `${monitoring.percentage}%` }}
                       />
                     </div>
