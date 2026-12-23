@@ -113,7 +113,14 @@ export function loadAssignmentsList() {
     return normalized
   } catch {
     window.localStorage.removeItem(STORAGE_KEYS.ASSIGNMENTS)
-    return cloneSeededAssignments()
+    const freshSeeds = cloneSeededAssignments()
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(freshSeeds))
+      window.localStorage.setItem(STORAGE_KEYS.SEED_VERSION, '1')
+    } catch {
+      // Ignore storage quota/privacy-mode errors gracefully.
+    }
+    return freshSeeds
   }
 }
 

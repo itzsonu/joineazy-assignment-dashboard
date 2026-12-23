@@ -297,7 +297,7 @@ export function SubmissionFlowModal({
             <span>
               {isOverdue
                 ? `This locks your submission timestamp and records it as Submitted (Late) for ${assignment?.instructorName}.`
-                : `This locks your submission timestamp and notifies ${assignment?.instructorName}.`}
+                : `This locks your submission timestamp and records your submission receipt.`}
             </span>
           </div>
 

@@ -25,6 +25,13 @@ function calendarOrdinal({ year, month, day }) {
   return Math.floor(Date.UTC(year, month, day) / 86400000)
 }
 
+export function getCalendarDayDiff(isoString, nowMs = Date.now()) {
+  const dueDate = parseLocalCalendarDate(isoString)
+  const nowDate = parseLocalCalendarDate(new Date(nowMs))
+  if (!dueDate || !nowDate) return null
+  return calendarOrdinal(dueDate) - calendarOrdinal(nowDate)
+}
+
 export function makeSubmissionKey(assignmentId, studentId) {
   return `${assignmentId}::${studentId}`
 }
@@ -150,11 +157,8 @@ export function getRelativeDeadline(isoString, status, nowMs = Date.now()) {
   if (status === ASSIGNMENT_STATUS.SUBMITTED) {
     return 'Submitted'
   }
-  const dueDate = parseLocalCalendarDate(isoString)
-  const nowDate = parseLocalCalendarDate(new Date(nowMs))
-  if (!dueDate || !nowDate) return ''
-
-  const diffDays = calendarOrdinal(dueDate) - calendarOrdinal(nowDate)
+  const diffDays = getCalendarDayDiff(isoString, nowMs)
+  if (diffDays === null) return ''
   if (status === ASSIGNMENT_STATUS.OVERDUE || diffDays < 0) {
     const daysLate = Math.abs(diffDays)
     if (daysLate === 1) return 'Overdue'

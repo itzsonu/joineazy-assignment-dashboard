@@ -1,6 +1,7 @@
 import { ASSIGNMENT_STATUS } from '@/utils/constants'
 import {
   getAssignmentStatusForStudent,
+  getCalendarDayDiff,
   isValidGoogleDriveUrl,
   makeSubmissionKey,
 } from '@/utils/assignmentUtils'
@@ -84,10 +85,8 @@ export function computeAdminDashboardStats(
       const status = getAssignmentStatusForStudent(assignment, submission, nowMs)
       if (status === ASSIGNMENT_STATUS.OVERDUE) {
         const student = usersById?.[studentId] ?? null
-        const daysOverdue = Math.max(
-          1,
-          Math.floor((nowMs - new Date(assignment.dueDate).getTime()) / (1000 * 60 * 60 * 24)),
-        )
+        const dayDiff = getCalendarDayDiff(assignment.dueDate, nowMs)
+        const daysOverdue = Math.max(1, dayDiff === null ? 1 : Math.abs(dayDiff))
         overdueFollowUps.push({
           key,
           assignmentId: assignment.id,

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Calendar, ExternalLink } from 'lucide-react'
+import { GoogleDriveIcon } from '@/assets/icons'
 import { DriveLinkPill, StatusBadge } from '@/components/common'
 import {
   formatDueDate,
@@ -81,8 +82,9 @@ export function AssignmentRowCard({ assignment }) {
               return isDemo ? (
                 <span
                   key={link.id ?? `${link.label}-${link.url ?? 'demo'}-${index}`}
-                  className="inline-flex items-center rounded-full border border-dashed border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] text-text-ash"
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] text-text-ash"
                 >
+                  <GoogleDriveIcon className="h-3 w-3 shrink-0 opacity-75" />
                   {link.label} · Demo
                 </span>
               ) : (
@@ -93,8 +95,9 @@ export function AssignmentRowCard({ assignment }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 rounded-full border border-border-sand bg-canvas-ivory px-2 py-0.5 text-[10px] font-medium text-text-umber hover:border-brand-pine/50 hover:text-brand-pine"
                 >
+                  <GoogleDriveIcon className="h-3 w-3 shrink-0" />
                   {link.label}
-                  <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                  <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                 </a>
               )
             })

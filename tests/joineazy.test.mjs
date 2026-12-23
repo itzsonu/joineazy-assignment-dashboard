@@ -335,6 +335,25 @@ describe('Deadline, Seed, Normalization & Reset Behaviour', () => {
     assert.equal(assignUtils.getRelativeDeadline('2026-12-22T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '2 days left')
     assert.equal(assignUtils.getRelativeDeadline('2026-12-25T23:59:00+05:30', ASSIGNMENT_STATUS.PENDING, now), '5 days left')
     assert.equal(assignUtils.getRelativeDeadline('', ASSIGNMENT_STATUS.PENDING, now), '')
+    assert.equal(assignUtils.getRelativeDeadline('not-a-date', ASSIGNMENT_STATUS.PENDING, now), '')
+  })
+
+  it('keeps Admin daysOverdue consistent with calendar-day comparison', () => {
+    const now = new Date('2026-12-20T01:15:00+05:30').getTime()
+    const overdueAssignment = [{
+      id: 'OD-1',
+      courseCode: 'OD-1',
+      title: 'Overdue Check',
+      description: '',
+      instructorId: 'AD-01',
+      dueDate: '2026-12-19T23:59:00+05:30',
+      assignedStudentIds: ['ST-2026-01'],
+      driveLinks: [],
+    }]
+    const resolved = adminUtils.resolveAdminAssignments(overdueAssignment, {}, 'AD-01', usersById, now)
+    const stats = adminUtils.computeAdminDashboardStats(resolved, {}, usersById, now)
+    assert.equal(stats.overdueFollowUps.length, 1)
+    assert.equal(stats.overdueFollowUps[0].daysOverdue, 1)
   })
 
   it('handles month and year calendar boundaries', () => {
@@ -346,9 +365,80 @@ describe('Deadline, Seed, Normalization & Reset Behaviour', () => {
   it('creates stable relative seed dates and preserves refresh data', () => {
     let seeds = assignSvc.loadAssignmentsList()
     assert.equal(seeds.length, 5)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
     const firstDueDates = seeds.map((a) => a.dueDate)
     seeds = assignSvc.loadAssignmentsList()
     assert.deepEqual(seeds.map((a) => a.dueDate), firstDueDates)
+  })
+
+  it('migrates unmodified legacy seed dates without overwriting user-created or edited items', () => {
+    const editedDue = '2027-03-10T23:59:00+05:30'
+    const userDue = '2027-04-01T23:59:00+05:30'
+    window.localStorage.setItem(
+      STORAGE_KEYS.ASSIGNMENTS,
+      JSON.stringify([
+        {
+          id: 'CS-401',
+          courseCode: 'CS-401',
+          title: 'Original Seed',
+          instructorId: 'AD-01',
+          dueDate: '2026-12-24T23:59:00+05:30',
+          assignedStudentIds: ['ST-2026-01'],
+        },
+        {
+          id: 'CS-405',
+          courseCode: 'CS-405',
+          title: 'Edited Seed',
+          instructorId: 'AD-01',
+          dueDate: editedDue,
+          assignedStudentIds: ['ST-2026-01'],
+        },
+        {
+          id: 'CUSTOM-9',
+          courseCode: 'CUSTOM-9',
+          title: 'Faculty Created',
+          instructorId: 'AD-01',
+          dueDate: userDue,
+          assignedStudentIds: ['ST-2026-01'],
+        },
+      ]),
+    )
+
+    const migrated = assignSvc.loadAssignmentsList()
+    const cs401 = migrated.find((a) => a.id === 'CS-401')
+    const cs405 = migrated.find((a) => a.id === 'CS-405')
+    const custom = migrated.find((a) => a.id === 'CUSTOM-9')
+
+    assert.notEqual(cs401.dueDate, '2026-12-24T23:59:00+05:30')
+    assert.equal(cs405.dueDate, editedDue)
+    assert.equal(custom.dueDate, userDue)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
+  })
+
+  it('recovers from corrupted assignments JSON by persisting fresh relative seeds', () => {
+    window.localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, '{not-valid-json')
+    const recovered = assignSvc.loadAssignmentsList()
+    assert.equal(recovered.length, 5)
+    assert.equal(window.localStorage.getItem(STORAGE_KEYS.SEED_VERSION), '1')
+    const secondLoad = assignSvc.loadAssignmentsList()
+    assert.deepEqual(secondLoad.map((a) => a.dueDate), recovered.map((a) => a.dueDate))
+  })
+
+  it('assigns unique deterministic IDs when normalized driveLinks share duplicate labels', () => {
+    const normalized = assignSvc.normalizeAssignment({
+      id: 'DUP-1',
+      courseCode: 'DUP-1',
+      title: 'Duplicate Link Labels',
+      instructorId: 'AD-01',
+      assignedStudentIds: ['ST-2026-01'],
+      dueDate: '2027-02-01T23:59:00+05:30',
+      driveLinks: [
+        { label: 'Reference.pdf', url: null, isDemoPlaceholder: true },
+        { label: 'Reference.pdf', url: null, isDemoPlaceholder: true },
+      ],
+    })
+    assert.equal(normalized.driveLinks.length, 2)
+    assert.notEqual(normalized.driveLinks[0].id, normalized.driveLinks[1].id)
   })
 
   it('normalizes legacy assignments and preserves existing submissions', () => {
@@ -412,6 +502,15 @@ describe('Security, Validation, Theme, Accessibility & Deployment Checks', () =>
       assignUtils.isValidGoogleDriveUrl('https://docs.google.com/document/d/1AbCdEfGhIjK/edit'),
       true,
     )
+  })
+
+  it('validates all seeded assignment Drive URLs as HTTPS Google Drive or Docs links', () => {
+    const allLinks = SEEDED_ASSIGNMENTS.flatMap((a) => a.driveLinks)
+    assert.ok(allLinks.length >= 5)
+    for (const link of allLinks) {
+      assert.equal(link.isDemoPlaceholder, false)
+      assert.equal(assignUtils.isValidGoogleDriveUrl(link.url), true, `Invalid URL: ${link.url}`)
+    }
   })
 
   it('configures dark theme tokens, pre-paint bootstrap, print isolation, and Vercel SPA rewrite', () => {
