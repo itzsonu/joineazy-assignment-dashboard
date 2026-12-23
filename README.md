@@ -17,7 +17,7 @@ Joineazy provides role-based dashboards and complete assignment workflows, inclu
 | GitHub Repository | https://github.com/itzsonu/joineazy-assignment-dashboard |
 | Live Application | https://joineazy-assignment-dashboard-six.vercel.app/login |
 | Demo Video | Add recorded demo video URL |
-| Submission PDF | `FullName-Round2.pdf` |
+| Submission PDF | `Mritunjai-Round2.pdf` |
 
 ---
 
